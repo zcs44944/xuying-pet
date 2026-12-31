@@ -1,0 +1,14 @@
+# 更新日志（CHANGELOG）
+
+本项目的所有重要变更都记录在此文件。
+
+格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
+
+## [Unreleased]
+
+### Added
+
+- 项目文档基线：README、产品需求、系统架构、数据库设计、设计规范、素材管线、开发规范、路线图。
+- 赞赏码与开源协议说明。
+
+[Unreleased]: https://github.com/zcs44944/xuying-pet/commits/main

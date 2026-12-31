@@ -1,0 +1,237 @@
+<div align="center">
+
+# 小颖桌宠 · Xuying Pet
+
+**一个会陪你上班、提醒你带伞、记得你生日的 Q 版桌面女友桌宠**
+
+[![Electron](https://img.shields.io/badge/Electron-38-47848F?logo=electron&logoColor=white)](https://www.electronjs.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
+[![SQLite](https://img.shields.io/badge/SQLite-better--sqlite3-003B57?logo=sqlite&logoColor=white)](https://github.com/WiseLibs/better-sqlite3)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)](./README.md)
+
+`纯本地运行` · `无需登录` · `不接 AI 也能活` · `不记录键盘输入内容`
+
+</div>
+
+---
+
+## 这是什么？
+
+**小颖桌宠**是一个常驻在 Windows 桌面上的透明悬浮 Q 版角色。她不只是"一张会动的图片"，而是一个有**心情、精力、饱腹感、作息和记忆**的小家伙：
+
+- 你敲键盘、动鼠标时，她会跟着敲键盘、跟着动，像一个坐在你桌角的 BongoCat；
+- 到点了会提醒你喝水、带伞、加衣服、早点睡；
+- 喂她奶茶她会开心，喂太多会嫌撑；
+- 生日、纪念日、二十四节气她都记得；
+- 心情会随时间衰减，也会因为你的互动而变好；
+- 所有数据都存在本地 SQLite 里，**断网也能用，完全不联网也可以**。
+
+> 这个项目最初是作者做给自己女朋友的：把她的 Q 版形象放进电脑里，让它陪着一起上班。
+> 现在把它完整开源出来，希望它也能陪到你。
+
+**设计原则**：纯本地规则引擎驱动（不依赖任何大模型即可完整运行）、模块事件解耦、素材与逻辑分离、默认保护隐私。
+
+---
+
+## 预览
+
+> 🚧 实际运行截图与演示 GIF 将在各阶段开发完成后补充到下方（见 [ROADMAP](./docs/ROADMAP.md)）。
+
+<!-- SCREENSHOT:START -->
+<!-- 截图占位：桌面悬浮窗 / 快捷交互菜单 / 配置中心 / BongoCat 模式 / 天气提醒 / 换装页 -->
+_截图施工中…_
+<!-- SCREENSHOT:END -->
+
+---
+
+## 功能特性
+
+| 模块 | 能力 | 状态 |
+| --- | --- | --- |
+| 🧍 桌宠窗口 | 透明无边框、置顶、自由拖动、边缘吸附、多显示器、缩放、托盘常驻 | 🗓️ 计划中 |
+| 🎞️ 动画引擎 | 状态机、序列帧 / 程序化动效、优先级与打断、资源懒加载 | 🗓️ 计划中 |
+| 🧠 心情养成 | 心情 / 精力 / 饱腹三条状态，随时间变化，可持久化 | 🗓️ 计划中 |
+| 🧋 喂养互动 | 奶茶、奶昔、咖啡、火锅、蛋糕等 14 种食物，对应动画与台词 | 🗓️ 计划中 |
+| 👗 换装系统 | 服装收藏、按季节 / 节日推荐、随机换装、预览 | 🗓️ 计划中 |
+| ⌨️ BongoCat 模式 | 键鼠活动带动角色动作，默认关闭，**只感知"有没有输入"，不记录内容** | 🗓️ 计划中 |
+| 🌤️ 天气管家 | 免费天气接口（Open-Meteo）、降雨 / 降温 / 温差 / 大风提醒、城市手动配置 | 🗓️ 计划中 |
+| 🏮 节日与节气 | 公历节日、农历节日、二十四节气、自定义纪念日，文案可改 | 🗓️ 计划中 |
+| ⏰ 提醒调度 | 整点报时、久坐提醒、自定义日程、勿扰时段 | 🗓️ 计划中 |
+| 🎂 生日系统 | 主人生日、角色生日、相识纪念日，生日当天换装 + 蛋糕 + 祝福 | 🗓️ 计划中 |
+| 💬 本地台词 | 按场景 / 心情 / 随机事件选择台词，全部离线可用 | 🗓️ 计划中 |
+| 🎛️ 配置中心 | 独立窗口，14 个设置页，JSON 配置导入导出 | 🗓️ 计划中 |
+| 💾 数据管理 | SQLite 持久化、备份、恢复、迁移 | 🗓️ 计划中 |
+| 📦 资源包 | `.petpack` 角色资源包，换角色不用改代码 | 🗓️ 计划中 |
+
+> 状态图例：✅ 已完成 · 🚧 开发中 · 🗓️ 计划中
+
+---
+
+## 技术栈
+
+| 层 | 选型 | 说明 |
+| --- | --- | --- |
+| 桌面框架 | Electron | 透明窗口、托盘、多窗口、系统能力 |
+| 前端 | React 19 + TypeScript | 桌宠窗口与配置中心 |
+| 构建 | electron-vite（Vite） | 主进程 / 预加载 / 渲染进程统一构建 |
+| 状态管理 | Zustand | 轻量、易测试 |
+| 样式 | Tailwind CSS v4 | 原子化 + 自定义设计令牌 |
+| 数据校验 | Zod | 配置、IPC 入参、资源包清单校验 |
+| 数据库 | SQLite（better-sqlite3） | 本地数据，主进程独占访问 |
+| 测试 | Vitest + Playwright | 单元测试 + 端到端冒烟 |
+| 打包 | electron-builder | NSIS 安装包 + 便携版 |
+| 规范 | ESLint + Prettier | 参考阿里巴巴前端编码规范制定 |
+
+---
+
+## 快速开始
+
+### 环境要求
+
+- Windows 10 / 11（64 位）
+- Node.js ≥ 20（开发使用 22）
+- pnpm ≥ 9
+
+```bash
+# 1. 克隆
+git clone https://github.com/zcs44944/xuying-pet.git
+cd xuying-pet
+
+# 2. 安装依赖
+pnpm install
+
+# 3. 启动开发模式
+pnpm dev
+
+# 4. 构建
+pnpm build
+
+# 5. 打包 Windows 安装包（产物在 release/）
+pnpm build:win
+```
+
+> 首次运行会看到桌宠悬浮在桌面右下角，系统托盘出现小颖的图标，右键托盘可打开「配置中心」。
+
+---
+
+## 项目结构
+
+```text
+xuying-pet/
+├── .github/                      # Issue / PR 模板、CI 工作流
+├── docs/                         # 设计文档（见下方文档导航）
+│   └── assets/                   # 文档配图
+├── resources/                    # 应用图标等打包资源
+├── scripts/                      # 素材切图、资源包打包等脚本
+├── src/
+│   ├── main/                     # Electron 主进程
+│   │   ├── windows/              #   窗口管理（pet / settings）
+│   │   ├── tray/                 #   系统托盘与菜单
+│   │   ├── ipc/                  #   IPC 处理器（白名单通道）
+│   │   ├── services/             #   数据库、调度器、天气、设置
+│   │   └── system/               #   开机自启、键鼠活动监听（BongoCat）
+│   ├── preload/                  # 预加载脚本（contextBridge 安全 API）
+│   ├── renderer/                 # React 渲染进程
+│   │   ├── pet.html              #   桌宠悬浮窗入口
+│   │   ├── settings.html         #   配置中心入口
+│   │   └── src/
+│   │       ├── components/       #   通用组件
+│   │       ├── pages/            #   页面（pet / settings / wardrobe / feeding …）
+│   │       ├── core/             #   动画引擎、心情引擎、事件总线
+│   │       ├── modules/          #   业务模块（喂食、换装、天气、提醒…）
+│   │       ├── stores/           #   Zustand 状态
+│   │       ├── hooks/            #   自定义 Hooks
+│   │       ├── styles/           #   全局样式与设计令牌
+│   │       └── assets/           #   渲染进程静态资源
+│   └── shared/                   # 主进程与渲染进程共享的类型、常量、事件名、Zod Schema
+├── tests/                        # 测试（unit / e2e）
+├── CHANGELOG.md
+├── LICENSE
+└── README.md
+```
+
+---
+
+## 文档导航
+
+| 文档 | 内容 |
+| --- | --- |
+| [产品需求 PRD](./docs/PRODUCT_REQUIREMENTS.md) | 功能模块、交互细节、验收标准 |
+| [系统架构 ARCHITECTURE](./docs/ARCHITECTURE.md) | 进程模型、事件总线、模块边界、IPC 协议 |
+| [数据库设计 DATABASE](./docs/DATABASE.md) | 表结构、字段说明、初始化脚本规划 |
+| [设计规范 DESIGN_SYSTEM](./docs/DESIGN_SYSTEM.md) | 色板、字体、圆角、组件风格 |
+| [素材管线 ASSET_PIPELINE](./docs/ASSET_PIPELINE.md) | 动作清单、切图规则、`.petpack` 资源包规范 |
+| [开发规范 DEVELOPMENT](./docs/DEVELOPMENT.md) | 代码规范、提交规范、质量门禁 |
+| [路线图 ROADMAP](./docs/ROADMAP.md) | 版本规划与当前进度 |
+
+---
+
+## 路线图
+
+- **V1.0 基础桌宠版**：透明桌宠窗口、动画引擎、喂食、换装、心情养成、配置中心、Windows 安装包
+- **V2.0 智能生活版**：BongoCat 键鼠跟随、天气管家、节日节气、生日纪念日、整点报时与提醒
+- **V3.0 开源生态版**：`.petpack` 资源包、主题与服装包、插件接口、更多角色、跨平台探索
+
+详细拆解见 [ROADMAP.md](./docs/ROADMAP.md)。
+
+---
+
+## 自定义角色与资源包
+
+角色素材、动作配置、服装、台词均以数据驱动，其他开发者不需要改源码就能制作自己的桌宠形象。资源包是一个 ZIP 容器：
+
+```text
+my-character.petpack
+├── manifest.json          # 名称、版本、作者、动作清单、服装列表
+├── character/             # 立绘与动作帧
+├── animations/            # 动作定义（帧率、循环、优先级）
+├── costumes/              # 服装
+├── expressions/           # 表情
+├── sounds/                # 音效
+└── preview.png            # 预览图
+```
+
+规范细节见 [ASSET_PIPELINE.md](./docs/ASSET_PIPELINE.md)。
+
+---
+
+## 隐私与安全
+
+- **BongoCat 只感知输入活动，不记录输入内容**：不保存按键字符、不保存鼠标轨迹、不上传任何数据；默认关闭，开启后托盘常驻状态指示，并支持全局快捷键一键关闭。
+- **纯本地运行**：没有账号系统，没有云端同步。除天气查询（可选、仅在开启后请求公开气象接口）外不发起任何网络请求。
+- **不接入 AI**：V1 / V2 所有对话由本地台词库和规则引擎生成，不需要 API Key。
+- **钥匙串安全**：如未来扩展云端能力，密钥只存系统凭据库，不写进代码仓库。
+- **角色素材版权**：代码以 MIT 许可开源；**角色形象、立绘、配音等素材不随 MIT 许可授权商用**，详情见 [ASSETS_LICENSE](./docs/ASSETS_LICENSE.md)。
+
+---
+
+## 贡献指南
+
+欢迎 issue、PR、以及制作你自己的 `.petpack` 角色包！
+
+1. Fork 本仓库
+2. 新建分支：`feat/your-feature` 或 `fix/your-bug`
+3. 遵循 [开发规范](./docs/DEVELOPMENT.md)，提交信息使用 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/)
+4. 确保 `pnpm lint && pnpm typecheck && pnpm test` 通过
+5. 提交 Pull Request
+
+提交前请阅读 [CONTRIBUTING.md](./CONTRIBUTING.md)。
+
+---
+
+## License
+
+代码基于 [MIT License](./LICENSE) 开源。角色素材与第三方资源另有说明，见 [docs/ASSETS_LICENSE.md](./docs/ASSETS_LICENSE.md)。
+
+---
+
+<div align="center">
+
+### 如果小颖陪到了你，欢迎点个 ⭐ Star，或者请她喝杯奶茶
+
+<img src="./docs/assets/reward-code.png" width="240" alt="赞赏码：编码不易，请我喝杯咖啡吧" />
+
+</div>
