@@ -1,0 +1,99 @@
+/** 台词场景（与本地台词库一一对应） */
+export type ChatScene =
+  | 'greeting:morning'
+  | 'greeting:noon'
+  | 'greeting:afternoon'
+  | 'greeting:evening'
+  | 'greeting:late-night'
+  | 'click'
+  | 'drag-end'
+  | 'chat'
+  | 'music'
+  | 'costume'
+  | 'menu-locked'
+
+/** 本地台词库：场景 -> 台词模板（支持 {owner}、{name} 等变量） */
+export const CHAT_LINES: Record<ChatScene, readonly string[]> = {
+  'greeting:morning': [
+    '早上好呀，{owner}～今天也要元气满满哦！',
+    '早安～记得吃早饭，不许空着肚子出门！',
+    '新的一天开始啦，小颖陪你一起加油～',
+  ],
+  'greeting:noon': [
+    '中午啦，{owner}记得好好吃饭哦～',
+    '午饭时间到！别又随便对付一口呀。',
+    '吃饱了才有力气继续搬砖嘛～',
+  ],
+  'greeting:afternoon': [
+    '下午也要加油呀，{owner}～',
+    '累了就看看我，休息一下吧～',
+    '下午容易犯困，记得喝口水哦。',
+  ],
+  'greeting:evening': [
+    '晚上好，{owner}～今天辛苦啦！',
+    '下班啦？快过来歇一歇～',
+    '今天过得怎么样呀，想听你说说～',
+  ],
+  'greeting:late-night': [
+    '这么晚还没睡呀…早点休息好不好？',
+    '夜深了，{owner}快去睡觉啦～',
+    '熬夜会变丑的哦，快点睡！',
+  ],
+  click: [
+    '嗯？叫我干嘛～',
+    '嘿嘿，被摸头了呢～',
+    '怎么啦怎么啦～',
+    '再戳我就要生气啦（才没有）',
+    '在的在的，一直陪着你呢。',
+  ],
+  'drag-end': ['要带我去哪里呀～', '这里风景不错嘛！', '搬新家啦？', '轻点放我下来呀～'],
+  chat: [
+    '今天也要开开心心的哦～',
+    '累了就靠着我休息一下吧。',
+    '不管怎样，我都站你这边～',
+    '偷偷告诉你，你认真工作的样子还挺帅的。',
+    '想喝奶茶了…（暗示）',
+  ],
+  music: ['这首好好听～一起摇摆！', '戴上耳机，世界都是我们的～', '跟着节奏晃起来～'],
+  costume: ['换上{name}啦，好看吗？', '新衣服～转个圈给你看！', '{name}也不错嘛，嘿嘿～'],
+  'menu-locked': [
+    '这个功能小颖还在学，很快就能用啦～',
+    '再等等我嘛，马上就好！',
+    '这个还在做呢，先陪我聊聊天吧～',
+  ],
+}
+
+/**
+ * 把台词模板里的 `{变量}` 替换为实际值；未提供的变量保持原样。
+ */
+export function renderLine(template: string, vars: Record<string, string> = {}): string {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) => vars[key] ?? match)
+}
+
+/**
+ * 从指定场景随机取一句台词。
+ *
+ * @param random 随机数发生器，便于测试注入
+ */
+export function pickLine(scene: ChatScene, random: () => number = Math.random): string {
+  const lines = CHAT_LINES[scene]
+  const index = Math.min(lines.length - 1, Math.floor(random() * lines.length))
+  return lines[index] ?? ''
+}
+
+/** 按本地小时选择问候场景 */
+export function getGreetingScene(hour: number): ChatScene {
+  if (hour < 5 || hour >= 23) {
+    return 'greeting:late-night'
+  }
+  if (hour < 11) {
+    return 'greeting:morning'
+  }
+  if (hour < 14) {
+    return 'greeting:noon'
+  }
+  if (hour < 18) {
+    return 'greeting:afternoon'
+  }
+  return 'greeting:evening'
+}

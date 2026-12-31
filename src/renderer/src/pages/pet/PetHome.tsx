@@ -1,12 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { EffectName } from '@shared/types/character'
 import type { PetPosition } from '@shared/types/pet-window'
 import { eventBus } from '@/core/event-bus'
 import { usePetAnimation } from '@/hooks/use-pet-animation'
+import { usePetChat } from '@/hooks/use-pet-chat'
+import { PetMenu } from '@/modules/pet-menu/PetMenu'
+import { useBubbleStore } from '@/stores/bubble-store'
 
 /** 指针移动超过该距离（px）才判定为拖动，否则视为点击 */
 const DRAG_THRESHOLD_PX = 4
+
+/** 两次点击间隔小于该值（ms）判定为双击 */
+const DOUBLE_CLICK_INTERVAL_MS = 320
 
 /** 程序化动效名 -> CSS 类名 */
 const EFFECT_CLASS: Record<EffectName, string> = {
@@ -28,37 +34,20 @@ interface DragSession {
   moved: boolean
 }
 
-/** 按本地时间生成问候语（V2.0 将迁移到台词模块） */
-function getGreeting(hour: number): string {
-  if (hour < 5) {
-    return '这么晚还没睡呀…'
-  }
-  if (hour < 11) {
-    return '早上好呀，主人～'
-  }
-  if (hour < 14) {
-    return '中午记得好好吃饭哦～'
-  }
-  if (hour < 18) {
-    return '下午继续加油呀！'
-  }
-  if (hour < 23) {
-    return '晚上好，今天辛苦啦～'
-  }
-  return '夜深了，早点休息哦…'
-}
-
 /**
- * 桌宠主界面：透明悬浮的角色 + 问候气泡。
- * 支持拖动窗口（区分点击与拖动）、位置持久化、点击随机反应。
+ * 桌宠主界面：透明悬浮的角色 + 台词气泡 + 快捷菜单。
+ * 交互：单击随机反应、双击 / 右键打开菜单、按住拖动并记忆位置。
  */
 export function PetHome(): React.JSX.Element {
   const [position, setPosition] = useState<PetPosition | null>(null)
   const [isDragging, setIsDragging] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const dragRef = useRef<DragSession | null>(null)
+  const lastClickAtRef = useRef(0)
   const animation = usePetAnimation()
+  const bubble = useBubbleStore()
 
-  const greeting = useMemo(() => getGreeting(new Date().getHours()), [])
+  usePetChat()
 
   useEffect(() => {
     let disposed = false
@@ -122,8 +111,16 @@ export function PetHome(): React.JSX.Element {
     setIsDragging(false)
 
     if (!drag.moved) {
-      // 未发生位移：视为一次点击，由动画引擎随机播放互动反应
-      eventBus.emit('pet:clicked', { at: Date.now() })
+      const now = Date.now()
+      const isDoubleClick = now - lastClickAtRef.current <= DOUBLE_CLICK_INTERVAL_MS
+      lastClickAtRef.current = isDoubleClick ? 0 : now
+      if (isDoubleClick) {
+        // 双击：打开快捷交互菜单
+        setMenuOpen(true)
+        return
+      }
+      // 单击：由动画引擎随机播放互动反应，对话模块接话说一句
+      eventBus.emit('pet:clicked', { at: now })
       return
     }
 
@@ -145,11 +142,22 @@ export function PetHome(): React.JSX.Element {
     animation.effect === 'none' ? undefined : { animationDuration: `${animation.durationMs}ms` }
 
   return (
-    <main className="relative flex h-full w-full items-end justify-center overflow-hidden bg-transparent">
-      {/* 问候气泡 */}
-      <div className="pet-bubble absolute top-5 left-1/2 max-w-[300px] -translate-x-1/2 rounded-[18px] border border-line bg-gradient-to-b from-white to-[#f7f1ff] px-4 py-2.5 text-[13px] leading-5 text-ink shadow-[0_4px_14px_rgba(139,108,246,0.14)]">
-        {greeting}
-      </div>
+    <main
+      className="relative flex h-full w-full items-end justify-center overflow-hidden bg-transparent"
+      onContextMenu={(event) => {
+        event.preventDefault()
+        setMenuOpen(true)
+      }}
+    >
+      {/* 台词气泡 */}
+      {bubble.visible && bubble.message && (
+        <div
+          key={bubble.bubbleId}
+          className="pet-bubble absolute top-5 left-1/2 max-w-[300px] -translate-x-1/2 rounded-[18px] border border-line bg-gradient-to-b from-white to-[#f7f1ff] px-4 py-2.5 text-[13px] leading-5 text-ink shadow-[0_4px_14px_rgba(139,108,246,0.14)]"
+        >
+          {bubble.message}
+        </div>
+      )}
 
       {/* 角色：可拖动 / 可点击 */}
       <div
@@ -170,6 +178,15 @@ export function PetHome(): React.JSX.Element {
           />
         </div>
       </div>
+
+      {/* 快捷交互菜单 */}
+      {menuOpen && (
+        <PetMenu
+          onClose={() => {
+            setMenuOpen(false)
+          }}
+        />
+      )}
     </main>
   )
 }
