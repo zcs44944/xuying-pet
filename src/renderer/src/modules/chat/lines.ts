@@ -1,3 +1,5 @@
+import type { TeaseLevel } from '@shared/types/settings'
+
 /** 台词场景（与本地台词库一一对应） */
 export type ChatScene =
   | 'greeting:morning'
@@ -107,13 +109,43 @@ export function renderLine(template: string, vars: Record<string, string> = {}):
   return template.replace(/\{(\w+)\}/g, (match, key: string) => vars[key] ?? match)
 }
 
+/** 受吐槽强度影响的场景：按强度覆盖默认台词（normal 使用基础台词） */
+export const TEASE_OVERRIDE_LINES: Partial<
+  Record<'feed:full' | 'feed:tease', Partial<Record<TeaseLevel, readonly string[]>>>
+> = {
+  'feed:full': {
+    gentle: [
+      '吃不下啦…不过没关系，先陪我散散步消消食吧～',
+      '真的吃饱了，{owner}别担心，我没有不开心哦～',
+    ],
+    sassy: [
+      '吃不下啦！再喂就要变成球了，你负责吗？',
+      '饱了饱了…{owner}是想用食物收买我吗？没用的！',
+    ],
+  },
+  'feed:tease': {
+    gentle: [
+      '已经吃了好多啦，{item}留到下次再吃好不好？',
+      '谢谢{owner}，不过慢慢来嘛，我又不会跑掉～',
+    ],
+    sassy: ['连着喂这么多，是想把我喂胖好没人要吗？', '停！再喂我就要生气给你看了哦（哼）'],
+  },
+}
+
 /**
  * 从指定场景随机取一句台词。
  *
  * @param random 随机数发生器，便于测试注入
+ * @param level 吐槽强度（温和 / 正常 / 毒舌），仅对受影响的场景生效
  */
-export function pickLine(scene: ChatScene, random: () => number = Math.random): string {
-  const lines = CHAT_LINES[scene]
+export function pickLine(
+  scene: ChatScene,
+  random: () => number = Math.random,
+  level: TeaseLevel = 'normal',
+): string {
+  const override =
+    level === 'normal' ? undefined : TEASE_OVERRIDE_LINES[scene as 'feed:full']?.[level]
+  const lines = override ?? CHAT_LINES[scene]
   const index = Math.min(lines.length - 1, Math.floor(random() * lines.length))
   return lines[index] ?? ''
 }

@@ -65,11 +65,14 @@ export function FieldRow({
 }
 
 /** 文本输入框 */
-export function TextInput(props: InputHTMLAttributes<HTMLInputElement>): React.JSX.Element {
+export function TextInput({
+  widthClass = 'w-[190px]',
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & { widthClass?: string }): React.JSX.Element {
   return (
     <input
       {...props}
-      className="w-[190px] rounded-[10px] border border-line bg-surface-2/60 px-3 py-1.5 text-[13px] text-ink outline-none transition-colors focus:border-primary focus:bg-white"
+      className={`${widthClass} rounded-[10px] border border-line bg-surface-2/60 px-3 py-1.5 text-[13px] text-ink outline-none transition-colors focus:border-primary focus:bg-white`}
     />
   )
 }

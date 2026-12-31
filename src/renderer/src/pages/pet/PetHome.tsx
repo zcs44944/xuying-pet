@@ -7,6 +7,7 @@ import { useBongoCat } from '@/hooks/use-bongo-cat'
 import { usePetAnimation } from '@/hooks/use-pet-animation'
 import { usePetChat } from '@/hooks/use-pet-chat'
 import { usePetStatus } from '@/hooks/use-pet-status'
+import { useReminders } from '@/hooks/use-reminders'
 import { StatusChip } from '@/modules/feeding/StatusChip'
 import { PetMenu } from '@/modules/pet-menu/PetMenu'
 import { useBubbleStore } from '@/stores/bubble-store'
@@ -57,6 +58,7 @@ export function PetHome(): React.JSX.Element {
   usePetChat()
   usePetStatus()
   useBongoCat()
+  useReminders()
 
   useEffect(() => {
     let disposed = false

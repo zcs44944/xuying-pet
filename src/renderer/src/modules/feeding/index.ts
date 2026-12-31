@@ -39,6 +39,13 @@ export async function feedPet(itemId: FeedItemId): Promise<FeedOutcome | null> {
     restart: true,
   })
 
+  // 上报给随机事件服务：若命中当天的小愿望，会获得心情奖励并返回反馈气泡
+  void window.xuying.randomEvent
+    .reportActivity({ kind: 'feed', itemId: item.id })
+    .catch((error: unknown) => {
+      console.error('[feeding] 上报随机事件行为失败', error)
+    })
+
   switch (outcome.reaction) {
     case 'favorite':
       say('feed:favorite', { item: item.name })

@@ -50,6 +50,9 @@ export function usePetStatus(): void {
       void refresh().catch((error: unknown) => {
         console.error('[pet] 同步服装后刷新状态失败', error)
       })
+      void window.xuying.randomEvent.reportActivity({ kind: 'costume' }).catch((error: unknown) => {
+        console.error('[pet] 上报换装行为失败', error)
+      })
     })
 
     // 配置中心修改桌宠名称 / 主人称呼后，主进程会广播到桌宠窗口：刷新资料

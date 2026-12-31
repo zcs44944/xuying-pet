@@ -69,6 +69,9 @@ export function PetMenu({ onClose }: PetMenuProps): React.JSX.Element {
           restart: true,
         })
         say('music')
+        void window.xuying.randomEvent.reportActivity({ kind: 'music' }).catch((error: unknown) => {
+          console.error('[pet] 上报听歌行为失败', error)
+        })
         onClose()
         break
       case 'settings':
@@ -76,6 +79,9 @@ export function PetMenu({ onClose }: PetMenuProps): React.JSX.Element {
         break
       case 'chat':
         say('chat', {}, { durationMs: 5500 })
+        void window.xuying.randomEvent.reportActivity({ kind: 'chat' }).catch((error: unknown) => {
+          console.error('[pet] 上报聊天行为失败', error)
+        })
         onClose()
         break
       default:

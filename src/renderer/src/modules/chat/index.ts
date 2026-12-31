@@ -1,4 +1,5 @@
-import { useBubbleStore } from '@/stores/bubble-store'
+import type { TeaseLevel } from '@shared/types/settings'
+import { DEFAULT_BUBBLE_DURATION_MS, useBubbleStore } from '@/stores/bubble-store'
 import { usePetStatusStore } from '@/stores/pet-status-store'
 import { getGreetingScene, pickLine, renderLine, type ChatScene } from './lines'
 
@@ -8,6 +9,11 @@ export const DEFAULT_OWNER_NAME = '主人'
 /** 当前生效的主人称呼（来自配置中心保存的桌宠资料） */
 export function getOwnerName(): string {
   return usePetStatusStore.getState().snapshot?.profile.ownerName ?? DEFAULT_OWNER_NAME
+}
+
+/** 当前生效的吐槽强度（来自心情养成设置） */
+export function getTeaseLevel(): TeaseLevel {
+  return usePetStatusStore.getState().snapshot?.teaseLevel ?? 'normal'
 }
 
 export interface SayOptions {
@@ -27,9 +33,17 @@ export function say(
   vars: Record<string, string> = {},
   options: SayOptions = {},
 ): string {
-  const line = renderLine(pickLine(scene), { owner: getOwnerName(), ...vars })
+  const line = renderLine(pickLine(scene, Math.random, getTeaseLevel()), {
+    owner: getOwnerName(),
+    ...vars,
+  })
   useBubbleStore.getState().show(line, options.durationMs)
   return line
+}
+
+/** 直接显示一段完整文案（用于主进程推送的提醒 / 随机事件完成反馈） */
+export function sayText(text: string, options: SayOptions = {}): void {
+  useBubbleStore.getState().show(text, options.durationMs ?? DEFAULT_BUBBLE_DURATION_MS)
 }
 
 export { getGreetingScene, pickLine, renderLine }

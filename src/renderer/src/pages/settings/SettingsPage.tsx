@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { SettingsSnapshot } from '@shared/types/settings'
 import type { Notice } from './controls'
+import { BirthdaySection, FestivalSection, ReminderSection, WeatherSection } from './life-sections'
 import { SETTINGS_SECTIONS, type SettingsSectionId } from './nav'
 import {
   AboutSection,
@@ -169,6 +170,14 @@ export function SettingsPage(): React.JSX.Element {
         )
       case 'bongocat':
         return <BongoCatSection key={activeMeta.id} />
+      case 'weather':
+        return <WeatherSection key={activeMeta.id} />
+      case 'festival':
+        return <FestivalSection key={activeMeta.id} />
+      case 'timer':
+        return <ReminderSection key={activeMeta.id} />
+      case 'birthday':
+        return <BirthdaySection key={activeMeta.id} />
       case 'data':
         return (
           <DataSection

@@ -13,10 +13,13 @@ import {
   DECAY_SPEEDS,
   DECAY_SPEED_LABELS,
   FULLNESS_LIMIT_RANGE,
+  TEASE_LEVELS,
+  TEASE_LEVEL_LABELS,
   type AppearanceSettings,
   type BasicSettings,
   type DecaySpeed,
   type PetTuningSettings,
+  type TeaseLevel,
 } from '@shared/types/settings'
 import { getCostumeImageUrl } from '@/modules/costume/images'
 import {
@@ -292,13 +295,14 @@ export function MoodSection({
   onSave: (value: PetTuningSettings) => void
 }): React.JSX.Element {
   const [decaySpeed, setDecaySpeed] = useState<DecaySpeed>(tuning.decaySpeed)
+  const [teaseLevel, setTeaseLevel] = useState<TeaseLevel>(tuning.teaseLevel)
 
   return (
     <div>
       <SectionHeader
         icon="🧠"
         title="心情养成"
-        description="控制心情 / 精力 / 饱腹随时间的衰减速度；夜间心情衰减减半、精力恢复的规则保持生效。"
+        description="控制心情 / 精力 / 饱腹随时间的衰减速度，以及小颖吐槽你的力度；夜间心情衰减减半、精力恢复的规则保持生效。"
       />
       <Card title="衰减速度">
         <div className="grid grid-cols-3 gap-2">
@@ -334,11 +338,49 @@ export function MoodSection({
           慢 / 快档位的衰减倍率分别为 0.6 / 1.6 倍，保存后对下一次状态结算生效。
         </p>
       </Card>
+      <Card title="吐槽强度">
+        <div className="grid grid-cols-3 gap-2">
+          {TEASE_LEVELS.map((level) => {
+            const isActive = level === teaseLevel
+            return (
+              <button
+                key={level}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => {
+                  setTeaseLevel(level)
+                }}
+                className={`rounded-[14px] border-2 px-3 py-2.5 text-left transition-all ${
+                  isActive
+                    ? 'border-primary bg-primary-soft/60'
+                    : 'border-line bg-white hover:border-primary/40'
+                }`}
+              >
+                <div
+                  className={`text-[13px] font-medium ${isActive ? 'text-primary' : 'text-ink'}`}
+                >
+                  {TEASE_LEVEL_LABELS[level]}
+                </div>
+                <div className="mt-1 text-[10px] leading-4 text-ink-secondary">
+                  {level === 'gentle'
+                    ? '心情不好时也轻声细语'
+                    : level === 'sassy'
+                      ? '吃不下或被连着喂会吐槽你'
+                      : '偶尔傲娇，偶尔撒娇'}
+                </div>
+              </button>
+            )
+          })}
+        </div>
+        <p className="mt-3 text-[11px] text-ink-tertiary">
+          影响吃不下 / 连续投喂时的台词风格，保存后下一条台词就会换语气。
+        </p>
+      </Card>
       <SaveBar
         busy={busy}
         notice={notice}
         onSave={() => {
-          onSave({ decaySpeed, fullnessLimit: tuning.fullnessLimit })
+          onSave({ decaySpeed, fullnessLimit: tuning.fullnessLimit, teaseLevel })
         }}
       />
     </div>
@@ -391,7 +433,7 @@ export function FeedingSection({
         busy={busy}
         notice={notice}
         onSave={() => {
-          onSave({ decaySpeed: tuning.decaySpeed, fullnessLimit })
+          onSave({ decaySpeed: tuning.decaySpeed, fullnessLimit, teaseLevel: tuning.teaseLevel })
         }}
       />
     </div>
