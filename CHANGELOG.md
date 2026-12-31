@@ -8,6 +8,8 @@
 
 ### Added
 
+- M9 数据管理：`DataService` 实现备份（导出整库字节写入 `userData/backups/xuying-pet-YYYYMMDD-HHmmss.db`，最多保留 7 份，启动时最近 24 小时无备份则自动备份）、恢复（备份文件名白名单 + SQLite 文件头与版本校验，`AppDatabase.replaceWith` 整库热替换并落盘，失败时保持原数据不变）、配置导出 / 导入（Zod 校验，覆盖基础设置、外观、心情喂养参数、服装收藏与当前服装，不含养成数值）；新增 IPC `data:get-overview/create-backup/restore-backup/export-config/import-config`（导出 / 导入走系统文件对话框）；配置中心「数据管理」页真实可用（本地数据概览、立即备份、备份列表与二次确认恢复、导出 / 导入配置）；新增 12 个单元测试（累计 130 个）。
+
 - M8 配置中心：`SettingsService` 读写基础（桌宠名称 / 主人称呼 / 开机启动）、外观（缩放 / 不透明度）、心情喂养参数（衰减档位 slow/normal/fast、饱腹阈值 80~95），新增 IPC `settings:open/close/get/save-basic/save-appearance/save-pet-tuning`、`pet-window:reset-position`、`app:open-external`；主进程按外观设置调整桌宠窗口尺寸、页面缩放（zoomFactor）与不透明度并即时生效，启动时自动恢复；状态引擎支持衰减倍率与自定义饱腹阈值；台词里的 `{owner}` 改读已保存的主人称呼，配置修改后广播到桌宠窗口即时刷新；新增独立「配置中心」窗口（自绘标题栏 + 侧边导航 + 右侧内容，6 个页面真实可用，8 个未开放页面展示计划说明并标注 soon），快捷菜单「设置」与托盘菜单「配置中心…」均可打开；新增 8 个单元测试（累计 118 个）。
 
 - M7 换装系统：迁移 v2 新增 `pet_costumes`（服装定义、分类 / 季节、解锁、收藏、穿着次数与最近穿着时间，默认写入日常 / 女仆 / 碎花裙 / 运动 4 套）；`src/shared/domain/costume.ts` 季节判断、本季推荐、随机换装规则；主进程 `CostumeService`（衣柜快照 / 穿上持久化 / 收藏切换 / 随机换装）；新增 IPC `wardrobe:open` / `wardrobe:close` / `costume:get-wardrobe` / `costume:equip` / `costume:toggle-favorite` / `costume:random`，换装后主进程向桌宠窗口广播 `costume:changed` 实时换立绘；新增独立「换装间」窗口（自绘标题栏、服装网格试穿预览、详情面板、收藏、随机换装、本季推荐标识、穿着统计），快捷菜单「换装」与托盘菜单「换装间…」均可打开；新增 30 个单元测试（累计 110 个）。

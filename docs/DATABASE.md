@@ -136,3 +136,12 @@ CREATE TABLE IF NOT EXISTS pet_costumes (
 | ---- | --------------------------------------------------------------------------------------- |
 | v2   | `reminders`（提醒任务）、`birthdays`（生日与纪念日）、`festival_copy`（节日自定义文案） |
 | v3   | `weather_cache`（天气缓存）、`asset_manifest`（角色资源包索引）                         |
+
+---
+
+## 5. 备份与恢复（M9）
+
+- **备份目录**：`userData/backups/`，文件名 `xuying-pet-YYYYMMDD-HHmmss.db`，内容为整库导出字节（标准 SQLite 文件，可用任意 SQLite 工具查看）；
+- **自动备份**：应用启动时若最近 24 小时没有任何备份，自动创建一份；最多保留最近 7 份，超出部分按文件名时间顺序删除最旧的；
+- **恢复**：校验文件名白名单（禁止路径分隔符）→ 校验 SQLite 文件头与 `user_version` 不超过当前版本 → `AppDatabase.replaceWith()` 整库热替换并原子落盘；任一步失败都保持原数据不变；
+- **配置导出 JSON**：`{ schemaVersion, app: 'xuying-pet', exportedAt, settings: { basic, appearance, petTuning }, costumes: { currentCostumeId, favorites } }`，不含心情 / 精力 / 饱腹等养成数值；导入时 Zod 校验，未知服装 id 忽略。

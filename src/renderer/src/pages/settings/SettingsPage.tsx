@@ -8,6 +8,7 @@ import {
   BasicSection,
   CharacterSection,
   ComingSoonSection,
+  DataSection,
   FeedingSection,
   MoodSection,
 } from './sections'
@@ -162,6 +163,15 @@ export function SettingsPage(): React.JSX.Element {
             notice={notice}
             onSave={(value) => {
               void runSave(() => window.xuying.settings.savePetTuning(value), '喂养参数已保存')
+            }}
+          />
+        )
+      case 'data':
+        return (
+          <DataSection
+            key={activeMeta.id}
+            onReload={() => {
+              void loadSettings()
             }}
           />
         )

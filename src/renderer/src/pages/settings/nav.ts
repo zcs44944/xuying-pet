@@ -126,9 +126,8 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     id: 'data',
     icon: '💾',
     label: '数据管理',
-    description: '本地数据、备份与导入导出。',
-    ready: false,
-    note: '本地 SQLite 持久化已经上线：喂食、心情 / 精力 / 饱腹、服装与设置都会保存到本机。备份、恢复与配置 JSON 导入导出计划在 M9 数据管理里程碑实现。',
+    description: '本地数据、备份恢复与配置导入导出。',
+    ready: true,
   },
   {
     id: 'about',

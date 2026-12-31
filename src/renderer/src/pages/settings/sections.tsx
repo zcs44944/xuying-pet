@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { AppInfo } from '@shared/types/app'
+import type { DataOverview } from '@shared/types/data'
 import {
   APPEARANCE_LIMITS,
   DECAY_SPEEDS,
@@ -482,6 +483,254 @@ export function ComingSoonSection({ meta }: { meta: SettingsSectionMeta }): Reac
           </p>
         </div>
       </Card>
+    </div>
+  )
+}
+
+/** 字节数展示文案 */
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) {
+    return `${bytes} B`
+  }
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`
+  }
+  return `${(bytes / 1024 / 1024).toFixed(2)} MB`
+}
+
+/** 备份时间展示文案 */
+function formatBackupTime(ms: number): string {
+  const date = new Date(ms)
+  const pad = (value: number): string => String(value).padStart(2, '0')
+  return `${date.getMonth() + 1}月${date.getDate()}日 ${pad(date.getHours())}:${pad(
+    date.getMinutes(),
+  )}:${pad(date.getSeconds())}`
+}
+
+/** 读取数据概览（不触碰组件状态，便于在 effect 中安全调用） */
+function fetchDataOverview(): Promise<DataOverview> {
+  return window.xuying.data.getOverview()
+}
+
+/** 从 IPC 异常中取出可读的提示文案 */
+function extractErrorMessage(error: unknown, fallback: string): string {
+  if (!(error instanceof Error) || error.message.length === 0) {
+    return fallback
+  }
+  const marker = 'Error: '
+  const index = error.message.lastIndexOf(marker)
+  return index >= 0 ? error.message.slice(index + marker.length) : error.message
+}
+
+/** 数据管理：本地数据信息、配置导入导出、备份与恢复 */
+export function DataSection({ onReload }: { onReload: () => void }): React.JSX.Element {
+  const [overview, setOverview] = useState<DataOverview | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const [pendingRestore, setPendingRestore] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    fetchDataOverview()
+      .then((next) => {
+        if (!cancelled) {
+          setOverview(next)
+        }
+      })
+      .catch((loadError: unknown) => {
+        if (cancelled) {
+          return
+        }
+        console.error('[settings] 读取数据概览失败', loadError)
+        setError('读取数据信息失败，请稍后重试')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const runAction = async (task: () => Promise<void>): Promise<void> => {
+    if (busy) {
+      return
+    }
+    setBusy(true)
+    setNotice(null)
+    try {
+      await task()
+    } catch (actionError) {
+      console.error('[settings] 数据操作失败', actionError)
+      setNotice({ text: extractErrorMessage(actionError, '操作失败，请稍后再试'), ok: false })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleBackup = (): void => {
+    void runAction(async () => {
+      const next = await window.xuying.data.createBackup()
+      setOverview(next)
+      setNotice({ text: `已创建备份 ${next.backups[0]?.fileName ?? ''}`, ok: true })
+    })
+  }
+
+  const handleRestore = (fileName: string): void => {
+    if (pendingRestore !== fileName) {
+      setPendingRestore(fileName)
+      return
+    }
+    setPendingRestore(null)
+    void runAction(async () => {
+      const next = await window.xuying.data.restoreBackup(fileName)
+      setOverview(next)
+      onReload()
+      setNotice({ text: `已从备份 ${fileName} 恢复，数据已还原`, ok: true })
+    })
+  }
+
+  const handleExport = (): void => {
+    void runAction(async () => {
+      const result = await window.xuying.data.exportConfig()
+      if (result.canceled) {
+        return
+      }
+      setNotice({ text: `配置已导出：${result.filePath ?? ''}`, ok: true })
+    })
+  }
+
+  const handleImport = (): void => {
+    void runAction(async () => {
+      const result = await window.xuying.data.importConfig()
+      if (result.canceled) {
+        return
+      }
+      onReload()
+      const next = await fetchDataOverview()
+      setOverview(next)
+      setNotice({ text: result.summary ?? '配置导入成功', ok: true })
+    })
+  }
+
+  return (
+    <div>
+      <SectionHeader
+        icon="💾"
+        title="数据管理"
+        description="本地数据保存在应用数据目录的 xuying-pet.db 中；这里可以备份、恢复，也可以导出 / 导入可分享的配置。"
+      />
+      {error && !overview && (
+        <Card>
+          <p className="text-[12px] text-danger">{error}</p>
+        </Card>
+      )}
+      <Card title="本地数据">
+        <FieldRow label="数据库文件" hint={overview ? overview.dbFileName : '读取中…'}>
+          <span className="text-[12px] text-ink-secondary">
+            {overview ? formatBytes(overview.dbSizeBytes) : '—'}
+          </span>
+        </FieldRow>
+        <FieldRow label="备份份数" hint="每天首次启动自动备份一次，最多保留 7 份">
+          <span className="text-[12px] text-ink-secondary">
+            {overview ? `${overview.backups.length} / ${overview.backupLimit} 份` : '—'}
+          </span>
+        </FieldRow>
+      </Card>
+
+      <Card title="配置导入导出">
+        <p className="mb-3 text-[11px] leading-5 text-ink-secondary">
+          导出桌宠名称 / 称呼、外观、心情喂养参数、服装收藏与当前服装，方便换电脑或分享给朋友；
+          不包含心情、饱腹等养成进度。
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={handleExport}
+            className="rounded-[10px] border border-line bg-white px-3 py-1.5 text-[12px] text-ink transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            导出配置 JSON
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={handleImport}
+            className="rounded-[10px] border border-line bg-white px-3 py-1.5 text-[12px] text-ink transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            导入配置 JSON
+          </button>
+        </div>
+      </Card>
+
+      <Card title="备份与恢复">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={handleBackup}
+            className="rounded-control bg-primary px-4 py-1.5 text-[12px] font-medium text-white shadow-[0_6px_16px_rgba(139,108,246,0.28)] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            立即备份
+          </button>
+          <span className="text-[11px] text-ink-tertiary">
+            备份文件保存在数据目录的 backups 文件夹
+          </span>
+        </div>
+        {overview?.backups.length === 0 ? (
+          <p className="text-[12px] text-ink-tertiary">还没有备份。</p>
+        ) : (
+          <ul className="max-h-[176px] space-y-1.5 overflow-y-auto pr-1">
+            {overview?.backups.map((backup) => (
+              <li
+                key={backup.fileName}
+                className="flex items-center justify-between gap-2 rounded-[12px] bg-surface-2/60 px-3 py-2"
+              >
+                <div className="min-w-0">
+                  <div className="truncate text-[12px] text-ink">{backup.fileName}</div>
+                  <div className="mt-0.5 text-[10px] text-ink-tertiary">
+                    {formatBackupTime(backup.createdAt)} · {formatBytes(backup.sizeBytes)}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {pendingRestore === backup.fileName && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPendingRestore(null)
+                      }}
+                      className="text-[11px] text-ink-tertiary hover:text-ink"
+                    >
+                      取消
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      handleRestore(backup.fileName)
+                    }}
+                    className={`rounded-[10px] border px-2.5 py-1 text-[11px] transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                      pendingRestore === backup.fileName
+                        ? 'border-danger bg-danger/10 text-danger'
+                        : 'border-line bg-white text-ink hover:border-primary hover:text-primary'
+                    }`}
+                  >
+                    {pendingRestore === backup.fileName ? '确认恢复？' : '恢复'}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-3 text-[11px] text-ink-tertiary">
+          恢复会用所选备份整体覆盖当前数据（状态、服装、设置），点击「确认恢复？」后立即生效。
+        </p>
+      </Card>
+
+      {notice && (
+        <p className={`mt-3 break-all text-[12px] ${notice.ok ? 'text-success' : 'text-danger'}`}>
+          {notice.text}
+        </p>
+      )}
     </div>
   )
 }
