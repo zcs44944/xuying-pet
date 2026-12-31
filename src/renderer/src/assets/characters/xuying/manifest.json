@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "id": "xuying",
+  "name": "小颖",
+  "version": "1.0.0",
+  "author": "zcs44944",
+  "description": "小颖桌宠默认角色：4 套服装、14 个动作（单帧立绘 + 程序化动效）",
+  "preview": "preview.png",
+  "defaultCostume": "daily",
+  "actions": {
+    "idle": {
+      "frames": ["actions/idle/001.png"],
+      "fps": 1,
+      "loop": true,
+      "priority": 0,
+      "effect": "breathe",
+      "durationMs": 3200
+    },
+    "sit": {
+      "frames": ["actions/sit/001.png"],
+      "fps": 1,
+      "loop": true,
+      "priority": 1,
+      "effect": "breathe",
+      "durationMs": 3600
+    },
+    "peek": {
+      "frames": ["actions/peek/001.png"],
+      "fps": 1,
+      "loop": true,
+      "priority": 2,
+      "effect": "sway",
+      "durationMs": 2400
+    },
+    "sad": {
+      "frames": ["actions/sad/001.png"],
+      "fps": 1,
+      "loop": true,
+      "priority": 2,
+      "effect": "breathe",
+      "durationMs": 4200
+    },
+    "wave": {
+      "frames": ["actions/wave/001.png"],
+      "fps": 1,
+      "loop": true,
+      "priority": 3,
+      "effect": "sway",
+      "durationMs": 1800
+    },
+    "happy": {
+      "frames": ["actions/happy/001.png"],
+      "fps": 1,
+      "loop": true,
+      "priority": 3,
+      "effect": "bounce",
+      "durationMs": 900
+    },
+    "music": {
+      "frames": ["actions/music/001.png"],
+      "fps": 1,
+      "loop": true,
+      "priority": 4,
+      "effect": "sway",
+      "durationMs": 1400
+    },
+    "gift": {
+      "frames": ["actions/gift/001.png"],
+      "fps": 1,
+      "loop": true,
+      "priority": 4,
+      "effect": "bounce",
+      "durationMs": 1200
+    },
+    "hug": {
+      "frames": ["actions/hug/001.png"],
+      "fps": 1,
+      "loop": true,
+      "priority": 4,
+      "effect": "breathe",
+      "durationMs": 3200
+    },
+    "angry": {
+      "frames": ["actions/angry/001.png"],
+      "fps": 1,
+      "loop": true,
+      "priority": 4,
+      "effect": "shake",
+      "durationMs": 600
+    },
+    "sleep": {
+      "frames": ["actions/sleep/001.png"],
+      "fps": 1,
+      "loop": true,
+      "priority": 5,
+      "effect": "breathe",
+      "durationMs": 4200
+    },
+    "eat": {
+      "frames": ["actions/eat/001.png"],
+      "fps": 1,
+      "loop": true,
+      "priority": 6,
+      "effect": "nod",
+      "durationMs": 1200
+    },
+    "drink": {
+      "frames": ["actions/drink/001.png"],
+      "fps": 1,
+      "loop": true,
+      "priority": 6,
+      "effect": "nod",
+      "durationMs": 1200
+    },
+    "surprised": {
+      "frames": ["actions/surprised/001.png"],
+      "fps": 1,
+      "loop": true,
+      "priority": 6,
+      "effect": "bounce",
+      "durationMs": 700
+    }
+  },
+  "costumes": {
+    "daily": {
+      "name": "日常",
+      "image": "costumes/daily/001.png"
+    },
+    "maid": {
+      "name": "女仆",
+      "image": "costumes/maid/001.png"
+    },
+    "floral": {
+      "name": "碎花裙",
+      "image": "costumes/floral/001.png"
+    },
+    "sporty": {
+      "name": "运动",
+      "image": "costumes/sporty/001.png"
+    }
+  }
+}

@@ -219,8 +219,7 @@ src/
     ├── events.ts                # 事件名与 payload 类型
     ├── schemas.ts               # Zod Schema
     └── constants.ts
-assets/
-└── characters/xuying/           # 默认角色素材（切分后的动作帧 / 服装 / 配置）
+src/renderer/src/assets/characters/xuying/   # 默认角色素材（动作帧 / 服装 / manifest / preview）
 ```
 
 ---
