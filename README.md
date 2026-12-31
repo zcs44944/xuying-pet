@@ -208,6 +208,19 @@ my-character.petpack
 
 ---
 
+## 致谢与灵感来源
+
+本项目在**产品创意**上参考了一些优秀的开源项目，在此郑重致谢并划清边界：
+
+| 项目 | 参考内容 | 边界说明 |
+| --- | --- | --- |
+| [BongoCat](https://github.com/ayangweb/BongoCat)（Apache-2.0，灵感源自 [MMmmmoko/Bongo-Cat-Mver](https://github.com/MMmmmoko/Bongo-Cat-Mver)） | 「键鼠活动实时驱动桌宠动作」的玩法与产品形态 | **仅借鉴创意**。本项目的「BongoCat 模式」为 Electron + React 独立实现，**未使用其源码、模型、贴图、字体或商标**，与 BongoCat 项目无任何关联，也未获其背书。功能名中保留 "BongoCat" 仅用于描述这一类键鼠跟随玩法，如原作者认为不妥可随时改名 |
+| Neru Desktop Pet 等 Q 版桌宠作品 | 透明悬浮窗 + 轻量交互的桌宠形态 | 仅作为风格与体验参考，未复用任何代码或素材 |
+
+如果你对「BongoCat 模式」感兴趣，欢迎去给原项目点个 Star；本项目在隐私上更进一步：**只感知键鼠活动事件类型，不读取、不记录、不上传任何输入内容**（见下文「隐私与安全」）。
+
+---
+
 ## 贡献指南
 
 欢迎 issue、PR、以及制作你自己的 `.petpack` 角色包！

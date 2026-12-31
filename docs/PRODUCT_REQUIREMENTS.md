@@ -118,6 +118,8 @@
 
 ### 3.5 BongoCat 键鼠跟随（V2.0）
 
+> **灵感来源与边界**：本模式在玩法上参考了开源项目 [BongoCat](https://github.com/ayangweb/BongoCat)（Apache-2.0，灵感源自 MMmmmoko/Bongo-Cat-Mver）「键鼠活动驱动桌宠动作」的创意，但为完全独立实现：不复用其源码、模型、贴图、字体与商标，也不声称与其存在关联。功能名 "BongoCat 模式" 仅作玩法类型描述，正式发布文案中会注明灵感来源并给出原项目链接。
+
 - 独立开关，**默认关闭**；首次开启弹出隐私说明并需确认。
 - 键盘按键 → `keyboard`；快速连续输入 → `keyboard_fast`；鼠标移动 → 鼠标跟随；鼠标点击 → `mouse_click`；无操作 → 回到 `idle`；持续工作过久 → `stretch` 提醒。
 - 隐私红线（硬性）：
