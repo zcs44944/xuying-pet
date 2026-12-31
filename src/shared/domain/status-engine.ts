@@ -6,6 +6,7 @@ import type {
   MoodLevel,
   PetStatus,
 } from '@shared/types/pet'
+import type { DecaySpeed } from '@shared/types/settings'
 
 const HOUR_MS = 3_600_000
 
@@ -63,6 +64,13 @@ export const STATUS_DECAY = {
   tiredExtraMoodPerHour: 0.6,
 } as const
 
+/** 衰减速度档位 -> 倍率（作用于饱腹 / 精力衰减与心情衰减） */
+export const DECAY_SPEED_MULTIPLIER: Record<DecaySpeed, number> = {
+  slow: 0.6,
+  normal: 1,
+  fast: 1.6,
+}
+
 /** 各心情区间的展示文案 */
 export const MOOD_LEVEL_META: Record<MoodLevel, { label: string; emoji: string }> = {
   happy: { label: '开心', emoji: '😊' },
@@ -108,6 +116,11 @@ export function getMoodLevel(mood: number): MoodLevel {
   return 'angry'
 }
 
+export interface StatusTickOptions {
+  /** 衰减倍率（来自配置中心的"心情 / 喂养"设置），默认 1 */
+  decayMultiplier?: number
+}
+
 /**
  * 结算从上次结算时间到 `now` 之间的状态衰减 / 恢复。
  *
@@ -115,12 +128,18 @@ export function getMoodLevel(mood: number): MoodLevel {
  * - 按不超过 1 小时的分段累加，段内按本地小时判断昼夜；
  * - 夜间心情衰减减半、精力恢复、饱腹下降变慢；
  * - 饥饿（饱腹 < 20）时心情衰减加倍，疲惫（精力 < 20）时额外衰减；
+ * - `decayMultiplier` 只放大 / 缩小衰减项，不影响夜间精力恢复；
  * - 离线最多追溯 {@link MAX_OFFLINE_HOURS} 小时，`lastTickAt` 直接对齐到 `now`。
  */
-export function applyStatusTick(status: PetStatus, now: number): PetStatus {
+export function applyStatusTick(
+  status: PetStatus,
+  now: number,
+  options: StatusTickOptions = {},
+): PetStatus {
   if (now <= status.lastTickAt) {
     return status
   }
+  const decay = options.decayMultiplier ?? 1
   const end = Math.min(now, status.lastTickAt + MAX_OFFLINE_HOURS * HOUR_MS)
   let { mood, energy, fullness } = status
   let cursor = status.lastTickAt
@@ -133,16 +152,17 @@ export function applyStatusTick(status: PetStatus, now: number): PetStatus {
     const isTired = energy < ENERGY_LOW_THRESHOLD
 
     const moodRate =
-      STATUS_DECAY.moodPerHour *
+      (STATUS_DECAY.moodPerHour *
         (isNight ? STATUS_DECAY.nightMoodFactor : 1) *
         (isHungry ? STATUS_DECAY.hungerMoodFactor : 1) +
-      (isTired ? STATUS_DECAY.tiredExtraMoodPerHour : 0)
+        (isTired ? STATUS_DECAY.tiredExtraMoodPerHour : 0)) *
+      decay
 
     const fullnessRate =
-      STATUS_DECAY.fullnessPerHour * (isNight ? STATUS_DECAY.fullnessNightFactor : 1)
+      STATUS_DECAY.fullnessPerHour * (isNight ? STATUS_DECAY.fullnessNightFactor : 1) * decay
     const energyRate = isNight
       ? STATUS_DECAY.energyRecoverPerHourNight
-      : -STATUS_DECAY.energyPerHour
+      : -STATUS_DECAY.energyPerHour * decay
 
     fullness = clampStatusValue(fullness - fullnessRate * hours)
     energy = clampStatusValue(energy + energyRate * hours)
@@ -159,15 +179,17 @@ export function applyStatusTick(status: PetStatus, now: number): PetStatus {
   }
 }
 
-export interface FeedOptions {
+export interface FeedOptions extends StatusTickOptions {
   /** 包含本次在内的近期连续投喂次数（用于触发打趣台词） */
   consecutiveFeedCount?: number
+  /** 饱腹达到该值后拒绝投喂，默认 {@link FULLNESS_LIMIT} */
+  fullnessLimit?: number
 }
 
 /**
  * 投喂一次：先结算衰减，再判断是否吃得下，最后叠加饱腹 / 心情 / 精力增量。
  *
- * - 饱腹 ≥ {@link FULLNESS_LIMIT} 时拒绝投喂（`reaction = 'full'`）；
+ * - 饱腹 ≥ `options.fullnessLimit`（默认 {@link FULLNESS_LIMIT}）时拒绝投喂（`reaction = 'full'`）；
  * - 心情低于 {@link FAVORITE_LOW_MOOD_THRESHOLD} 时投喂最爱额外恢复心情（`reaction = 'favorite'`）；
  * - 连续投喂达到 {@link FEED_TEASE_COUNT} 次时反馈为打趣（`reaction = 'tease'`）。
  */
@@ -177,9 +199,10 @@ export function applyFeeding(
   now: number,
   options: FeedOptions = {},
 ): FeedOutcome {
-  const ticked = applyStatusTick(status, now)
+  const ticked = applyStatusTick(status, now, options)
+  const fullnessLimit = options.fullnessLimit ?? FULLNESS_LIMIT
 
-  if (ticked.fullness >= FULLNESS_LIMIT) {
+  if (ticked.fullness >= fullnessLimit) {
     return {
       accepted: false,
       reaction: 'full',

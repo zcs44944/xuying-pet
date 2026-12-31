@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { FEED_ITEM_IDS } from './data/feed-items'
 import { EFFECT_NAMES } from './types/character'
+import { APPEARANCE_LIMITS, DECAY_SPEEDS, FULLNESS_LIMIT_RANGE } from './types/settings'
 import { TRAY_STATES } from './types/tray'
 
 /** 角色清单校验（manifest.json） */
@@ -69,3 +70,28 @@ export const feedRequestSchema = z.object({
 export const costumeRequestSchema = z.object({
   costumeId: z.string().min(1).max(32),
 })
+
+/** 基础设置请求 */
+export const basicSettingsSchema = z.object({
+  petName: z.string().trim().min(1, '桌宠名称不能为空').max(12, '桌宠名称最多 12 个字符'),
+  ownerName: z.string().trim().min(1, '主人称呼不能为空').max(12, '主人称呼最多 12 个字符'),
+  autoLaunch: z.boolean(),
+})
+
+/** 外观设置请求 */
+export const appearanceSettingsSchema = z.object({
+  scale: z.number().min(APPEARANCE_LIMITS.minScale).max(APPEARANCE_LIMITS.maxScale),
+  opacity: z.number().min(APPEARANCE_LIMITS.minOpacity).max(APPEARANCE_LIMITS.maxOpacity),
+})
+
+/** 心情 / 喂养参数请求 */
+export const petTuningSchema = z.object({
+  decaySpeed: z.enum(DECAY_SPEEDS),
+  fullnessLimit: z.number().int().min(FULLNESS_LIMIT_RANGE.min).max(FULLNESS_LIMIT_RANGE.max),
+})
+
+/** 外部链接（仅允许打开项目 GitHub 地址） */
+export const externalUrlSchema = z
+  .string()
+  .url()
+  .refine((value) => value.startsWith('https://github.com/zcs44944/'), '仅允许打开项目 GitHub 链接')

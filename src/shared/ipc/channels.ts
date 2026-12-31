@@ -39,6 +39,25 @@ export const IPC_CHANNELS = {
   costumeRandom: 'costume:random',
   /** 主进程 -> 渲染进程：服装已变更（广播给桌宠窗口） */
   costumeChanged: 'costume:changed',
+
+  /** 打开配置中心窗口 */
+  settingsOpen: 'settings:open',
+  /** 关闭配置中心窗口 */
+  settingsClose: 'settings:close',
+  /** 读取全部设置 */
+  settingsGet: 'settings:get',
+  /** 保存基础设置（桌宠名称 / 主人称呼 / 开机启动） */
+  settingsSaveBasic: 'settings:save-basic',
+  /** 保存外观设置（缩放 / 透明度） */
+  settingsSaveAppearance: 'settings:save-appearance',
+  /** 保存心情 / 喂养参数 */
+  settingsSavePetTuning: 'settings:save-pet-tuning',
+  /** 重置桌宠窗口位置到主屏右下角 */
+  petWindowResetPosition: 'pet-window:reset-position',
+  /** 用系统浏览器打开外部链接（仅允许项目 GitHub 地址） */
+  appOpenExternal: 'app:open-external',
+  /** 主进程 -> 渲染进程：桌宠资料已更新（配置中心修改后通知桌宠窗口） */
+  petProfileUpdated: 'pet:profile-updated',
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]

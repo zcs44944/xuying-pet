@@ -3,6 +3,7 @@ import type { TrayState } from '@shared/types/tray'
 import { readPetWindowState } from '../services/window-state'
 import { getResourcePath } from '../utils/paths'
 import { hidePetWindow, setPetAlwaysOnTop, showPetWindow } from '../windows/pet-window'
+import { showSettingsWindow } from '../windows/settings-window'
 import { showWardrobeWindow } from '../windows/wardrobe-window'
 
 /** 不同托盘状态对应的悬停提示 */
@@ -75,7 +76,12 @@ export function refreshTrayMenu(): void {
         showWardrobeWindow()
       },
     },
-    { label: '打开配置中心（开发中）', enabled: false },
+    {
+      label: '配置中心…',
+      click: () => {
+        showSettingsWindow()
+      },
+    },
     { type: 'separator' },
     {
       label: '退出小颖桌宠',

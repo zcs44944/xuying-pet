@@ -2,9 +2,9 @@ import { join } from 'node:path'
 import { app, BrowserWindow } from 'electron'
 import { APP_ID } from '@shared/constants'
 import { registerIpcHandlers } from './ipc'
-import { closeServices, initServices } from './services'
+import { closeServices, getSettingsService, initServices } from './services'
 import { createTray } from './tray'
-import { createPetWindow, showPetWindow } from './windows/pet-window'
+import { applyPetAppearance, createPetWindow, showPetWindow } from './windows/pet-window'
 
 const gotSingleInstanceLock = app.requestSingleInstanceLock()
 
@@ -21,6 +21,7 @@ if (!gotSingleInstanceLock) {
     await initServices(join(app.getPath('userData'), 'xuying-pet.db'))
     registerIpcHandlers()
     createPetWindow()
+    applyPetAppearance(getSettingsService().getAppearance())
     createTray()
 
     app.on('activate', () => {

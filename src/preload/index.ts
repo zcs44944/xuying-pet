@@ -5,6 +5,12 @@ import type { AppInfo } from '@shared/types/app'
 import type { WardrobeSnapshot } from '@shared/types/costume'
 import type { FeedOutcome, PetSnapshot } from '@shared/types/pet'
 import type { PetPosition, PetWindowState } from '@shared/types/pet-window'
+import type {
+  AppearanceSettings,
+  BasicSettings,
+  PetTuningSettings,
+  SettingsSnapshot,
+} from '@shared/types/settings'
 import type { TrayState } from '@shared/types/tray'
 
 /**
@@ -26,6 +32,8 @@ const api: XuyingApi = {
       }) as Promise<PetPosition>,
     setAlwaysOnTop: (value) =>
       ipcRenderer.invoke(IPC_CHANNELS.petWindowSetAlwaysOnTop, value) as Promise<boolean>,
+    resetPosition: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.petWindowResetPosition) as Promise<PetPosition>,
   },
   tray: {
     setState: (state: TrayState) =>
@@ -35,6 +43,15 @@ const api: XuyingApi = {
     getSnapshot: () => ipcRenderer.invoke(IPC_CHANNELS.petGetSnapshot) as Promise<PetSnapshot>,
     feed: (itemId) => ipcRenderer.invoke(IPC_CHANNELS.petFeed, { itemId }) as Promise<FeedOutcome>,
     interact: () => ipcRenderer.invoke(IPC_CHANNELS.petInteract) as Promise<PetSnapshot>,
+    onProfileChanged: (listener) => {
+      const handler = (): void => {
+        listener()
+      }
+      ipcRenderer.on(IPC_CHANNELS.petProfileUpdated, handler)
+      return () => {
+        ipcRenderer.off(IPC_CHANNELS.petProfileUpdated, handler)
+      }
+    },
   },
   costume: {
     getWardrobe: () =>
@@ -60,6 +77,18 @@ const api: XuyingApi = {
       }
     },
   },
+  settings: {
+    open: () => ipcRenderer.invoke(IPC_CHANNELS.settingsOpen) as Promise<void>,
+    close: () => ipcRenderer.invoke(IPC_CHANNELS.settingsClose) as Promise<void>,
+    get: () => ipcRenderer.invoke(IPC_CHANNELS.settingsGet) as Promise<SettingsSnapshot>,
+    saveBasic: (value: BasicSettings) =>
+      ipcRenderer.invoke(IPC_CHANNELS.settingsSaveBasic, value) as Promise<SettingsSnapshot>,
+    saveAppearance: (value: AppearanceSettings) =>
+      ipcRenderer.invoke(IPC_CHANNELS.settingsSaveAppearance, value) as Promise<SettingsSnapshot>,
+    savePetTuning: (value: PetTuningSettings) =>
+      ipcRenderer.invoke(IPC_CHANNELS.settingsSavePetTuning, value) as Promise<SettingsSnapshot>,
+  },
+  openExternal: (url) => ipcRenderer.invoke(IPC_CHANNELS.appOpenExternal, url) as Promise<void>,
 }
 
 if (process.contextIsolated) {

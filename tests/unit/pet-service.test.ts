@@ -4,6 +4,7 @@ import { PetEventsRepository } from '../../src/main/services/database/repositori
 import { PetInventoryRepository } from '../../src/main/services/database/repositories/pet-inventory.repository'
 import { PetStatusRepository } from '../../src/main/services/database/repositories/pet-status.repository'
 import { PetService } from '../../src/main/services/pet-service'
+import type { PetTuningSettings } from '@shared/types/settings'
 
 const MINUTE_MS = 60_000
 const HOUR_MS = 3_600_000
@@ -17,13 +18,16 @@ interface Harness {
   setNow: (value: number) => void
 }
 
-async function createHarness(startTime = BASE_TIME): Promise<Harness> {
+async function createHarness(
+  startTime = BASE_TIME,
+  tuning?: () => PetTuningSettings,
+): Promise<Harness> {
   const db = await AppDatabase.openInMemory()
   // 迁移默认行使用真实时间戳，这里对齐到测试基准时间，保证用例与运行时间无关
   const statusRepo = new PetStatusRepository(db)
   statusRepo.save({ ...statusRepo.get(), lastTickAt: startTime, updatedAt: startTime })
   let now = startTime
-  const service = new PetService(db, { clock: () => now })
+  const service = new PetService(db, tuning ? { clock: () => now, tuning } : { clock: () => now })
   return {
     db,
     service,
@@ -163,5 +167,34 @@ describe('PetService 时间结算', () => {
     expect(after.lastTickAt).toBe(BASE_TIME + 2 * HOUR_MS)
     expect(after.fullness).toBeLessThan(before.fullness)
     expect(after.mood).toBeLessThan(before.mood)
+  })
+})
+
+describe('PetService 配置参数', () => {
+  it('慢速衰减档位让数值下降更慢', async () => {
+    const normal = await createHarness()
+    normal.setNow(BASE_TIME + HOUR_MS)
+    const normalStatus = normal.service.getSnapshot().status
+
+    const slow = await createHarness(BASE_TIME, () => ({ decaySpeed: 'slow', fullnessLimit: 90 }))
+    slow.setNow(BASE_TIME + HOUR_MS)
+    const slowStatus = slow.service.getSnapshot().status
+
+    expect(slowStatus.fullness).toBeGreaterThan(normalStatus.fullness)
+    expect(slowStatus.mood).toBeGreaterThan(normalStatus.mood)
+    normal.db.close()
+    slow.db.close()
+  })
+
+  it('自定义饱腹阈值生效', async () => {
+    const harness = await createHarness(BASE_TIME, () => ({
+      decaySpeed: 'normal',
+      fullnessLimit: 80,
+    }))
+    harness.db.run('UPDATE pet_status SET fullness = 85 WHERE id = 1')
+    const outcome = harness.service.feed('strawberry')
+    expect(outcome.accepted).toBe(false)
+    expect(outcome.reaction).toBe('full')
+    harness.db.close()
   })
 })

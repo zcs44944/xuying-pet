@@ -4,6 +4,7 @@ import {
   applyMoodGain,
   applyStatusTick,
   DAILY_BONUS_MOOD,
+  DECAY_SPEED_MULTIPLIER,
   getMoodLevel,
   INTERACT_COOLDOWN_MS,
   INTERACT_MOOD_GAIN,
@@ -14,6 +15,7 @@ import {
   type PetSnapshot,
   type PetStatus,
 } from '@shared/types/pet'
+import { DEFAULT_PET_TUNING, type PetTuningSettings } from '@shared/types/settings'
 import type { AppDatabase } from './database/database'
 import { PetEventsRepository } from './database/repositories/pet-events.repository'
 import { PetInventoryRepository } from './database/repositories/pet-inventory.repository'
@@ -26,6 +28,8 @@ const FEED_TEASE_WINDOW_MS = 10 * 60_000
 export interface PetServiceOptions {
   /** 时钟注入（便于测试） */
   clock?: () => number
+  /** 心情 / 喂养参数提供者（来自配置中心），缺省使用默认值 */
+  tuning?: () => PetTuningSettings
 }
 
 /**
@@ -41,6 +45,7 @@ export class PetService {
   private readonly inventoryRepo: PetInventoryRepository
   private readonly eventsRepo: PetEventsRepository
   private readonly clock: () => number
+  private readonly tuning: () => PetTuningSettings
   /** 近期已接受的投喂时间戳（升序），用于判断连续投喂 */
   private readonly feedTimestamps: number[] = []
   private lastInteractAt = Number.NEGATIVE_INFINITY
@@ -52,6 +57,7 @@ export class PetService {
     this.inventoryRepo = new PetInventoryRepository(db)
     this.eventsRepo = new PetEventsRepository(db)
     this.clock = options.clock ?? (() => Date.now())
+    this.tuning = options.tuning ?? (() => DEFAULT_PET_TUNING)
     this.applyDailyBonus()
   }
 
@@ -73,8 +79,11 @@ export class PetService {
     }
     const now = this.clock()
     this.pruneFeedHistory(now)
+    const tuning = this.tuning()
     const outcome = applyFeeding(this.statusRepo.get(), item, now, {
       consecutiveFeedCount: this.feedTimestamps.length + 1,
+      decayMultiplier: DECAY_SPEED_MULTIPLIER[tuning.decaySpeed],
+      fullnessLimit: tuning.fullnessLimit,
     })
 
     this.db.transaction(() => {
@@ -122,7 +131,9 @@ export class PetService {
   /** 结算当前状态；有变化时落库 */
   private settleStatus(now: number): PetStatus {
     const current = this.statusRepo.get()
-    const settled = applyStatusTick(current, now)
+    const settled = applyStatusTick(current, now, {
+      decayMultiplier: DECAY_SPEED_MULTIPLIER[this.tuning().decaySpeed],
+    })
     if (settled !== current) {
       this.statusRepo.save(settled)
     }
@@ -145,7 +156,9 @@ export class PetService {
     if (this.eventsRepo.countSince(PET_EVENT_TYPES.dailyBonus, startOfDay.getTime()) > 0) {
       return
     }
-    const settled = applyStatusTick(this.statusRepo.get(), now)
+    const settled = applyStatusTick(this.statusRepo.get(), now, {
+      decayMultiplier: DECAY_SPEED_MULTIPLIER[this.tuning().decaySpeed],
+    })
     const next = applyMoodGain(settled, DAILY_BONUS_MOOD, now)
     this.db.transaction(() => {
       this.statusRepo.save(next)

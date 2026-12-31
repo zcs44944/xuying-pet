@@ -3,6 +3,7 @@ import { BrowserWindow, screen, shell } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { APP_NAME, DEFAULT_PET_WINDOW } from '@shared/constants'
 import type { PetPosition } from '@shared/types/pet-window'
+import type { AppearanceSettings } from '@shared/types/settings'
 import { patchPetWindowState, readPetWindowState } from '../services/window-state'
 
 /** 距屏幕工作区边缘多近时触发贴边吸附（px） */
@@ -199,6 +200,54 @@ export function showPetWindow(): void {
 /** 隐藏桌宠窗口（不销毁，托盘可再次唤出） */
 export function hidePetWindow(): void {
   getPetWindow()?.hide()
+}
+
+/**
+ * 应用外观设置：按缩放比例调整窗口尺寸与页面缩放、设置窗口不透明度。
+ * 调整大小时保持窗口右下角位置不变，并裁剪回工作区。
+ */
+export function applyPetAppearance(appearance: AppearanceSettings): void {
+  const win = getPetWindow()
+  if (!win || win.isDestroyed()) {
+    return
+  }
+  const targetWidth = Math.round(DEFAULT_PET_WINDOW.width * appearance.scale)
+  const targetHeight = Math.round(DEFAULT_PET_WINDOW.height * appearance.scale)
+  const position = win.getPosition()
+  const size = win.getSize()
+  const x = position[0] ?? 0
+  const y = position[1] ?? 0
+  const width = size[0] ?? DEFAULT_PET_WINDOW.width
+  const height = size[1] ?? DEFAULT_PET_WINDOW.height
+  const next = clampToWorkArea(
+    x + width - targetWidth,
+    y + height - targetHeight,
+    targetWidth,
+    targetHeight,
+  )
+  win.setBounds({ x: next.x, y: next.y, width: targetWidth, height: targetHeight })
+  win.webContents.setZoomFactor(appearance.scale)
+  win.setOpacity(appearance.opacity)
+  patchPetWindowState({ x: next.x, y: next.y })
+}
+
+/** 把桌宠窗口重置到主屏工作区右下角（保持当前尺寸） */
+export function resetPetWindowPosition(): PetPosition {
+  const win = getPetWindow()
+  if (!win) {
+    return { x: 0, y: 0 }
+  }
+  const size = win.getSize()
+  const width = size[0] ?? DEFAULT_PET_WINDOW.width
+  const height = size[1] ?? DEFAULT_PET_WINDOW.height
+  const area = screen.getPrimaryDisplay().workArea
+  const position: PetPosition = {
+    x: area.x + area.width - width - DEFAULT_MARGIN_PX,
+    y: area.y + area.height - height - DEFAULT_MARGIN_PX,
+  }
+  win.setPosition(position.x, position.y)
+  patchPetWindowState(position)
+  return position
 }
 
 /** 向桌宠窗口推送主进程事件（窗口不存在或已销毁时忽略） */

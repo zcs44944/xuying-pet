@@ -3,6 +3,12 @@ import type { AppInfo } from '../types/app'
 import type { WardrobeSnapshot } from '../types/costume'
 import type { FeedOutcome, PetSnapshot } from '../types/pet'
 import type { PetPosition, PetWindowState } from '../types/pet-window'
+import type {
+  AppearanceSettings,
+  BasicSettings,
+  PetTuningSettings,
+  SettingsSnapshot,
+} from '../types/settings'
 import type { TrayState } from '../types/tray'
 
 /** 服装变更广播载荷 */
@@ -28,6 +34,8 @@ export interface XuyingApi {
     commitPosition: (x: number, y: number, snap?: boolean) => Promise<PetPosition>
     /** 设置是否置顶，返回设置后的值 */
     setAlwaysOnTop: (value: boolean) => Promise<boolean>
+    /** 把桌宠窗口重置到主屏工作区右下角，返回最终位置 */
+    resetPosition: () => Promise<PetPosition>
   }
 
   /** 系统托盘相关能力 */
@@ -44,6 +52,8 @@ export interface XuyingApi {
     feed: (itemId: FeedItemId) => Promise<FeedOutcome>
     /** 点击互动：恢复少量心情（带冷却） */
     interact: () => Promise<PetSnapshot>
+    /** 订阅主进程广播的"桌宠资料已更新"事件（配置中心修改名称 / 称呼后），返回取消订阅函数 */
+    onProfileChanged: (listener: () => void) => () => void
   }
 
   /** 换装系统（服装目录 / 收藏 / 穿着统计落库） */
@@ -67,4 +77,23 @@ export interface XuyingApi {
     /** 订阅主进程广播的服装变更事件，返回取消订阅函数 */
     onCostumeChanged: (listener: (payload: CostumeChangedPayload) => void) => () => void
   }
+
+  /** 配置中心（基础 / 外观 / 心情喂养设置） */
+  settings: {
+    /** 打开配置中心窗口 */
+    open: () => Promise<void>
+    /** 关闭当前配置中心窗口 */
+    close: () => Promise<void>
+    /** 读取全部设置 */
+    get: () => Promise<SettingsSnapshot>
+    /** 保存基础设置 */
+    saveBasic: (value: BasicSettings) => Promise<SettingsSnapshot>
+    /** 保存外观设置（主进程会立即应用到桌宠窗口） */
+    saveAppearance: (value: AppearanceSettings) => Promise<SettingsSnapshot>
+    /** 保存心情 / 喂养参数 */
+    savePetTuning: (value: PetTuningSettings) => Promise<SettingsSnapshot>
+  }
+
+  /** 用系统浏览器打开外部链接（仅允许项目 GitHub 地址） */
+  openExternal: (url: string) => Promise<void>
 }

@@ -1,28 +1,36 @@
-import { app, ipcMain } from 'electron'
+import { app, ipcMain, shell } from 'electron'
 import { APP_NAME, APP_NAME_EN } from '@shared/constants'
 import { IPC_CHANNELS } from '@shared/ipc/channels'
 import {
   alwaysOnTopSchema,
+  appearanceSettingsSchema,
+  basicSettingsSchema,
   commitPetPositionSchema,
   costumeRequestSchema,
+  externalUrlSchema,
   feedRequestSchema,
   movePetWindowSchema,
+  petTuningSchema,
   trayStateSchema,
 } from '@shared/schemas'
 import type { AppInfo } from '@shared/types/app'
 import type { WardrobeSnapshot } from '@shared/types/costume'
 import type { FeedOutcome, PetSnapshot } from '@shared/types/pet'
 import type { PetPosition, PetWindowState } from '@shared/types/pet-window'
-import { getCostumeService, getPetService } from '../services'
+import type { SettingsSnapshot } from '@shared/types/settings'
+import { getCostumeService, getPetService, getSettingsService } from '../services'
 import { readPetWindowState } from '../services/window-state'
 import { refreshTrayMenu, setTrayState } from '../tray'
 import {
+  applyPetAppearance,
   commitPetWindowPosition,
   getPetWindow,
   movePetWindowTo,
+  resetPetWindowPosition,
   sendToPetWindow,
   setPetAlwaysOnTop,
 } from '../windows/pet-window'
+import { closeSettingsWindow, showSettingsWindow } from '../windows/settings-window'
 import { closeWardrobeWindow, showWardrobeWindow } from '../windows/wardrobe-window'
 
 /** 把服装变更广播给桌宠窗口（桌宠窗口可能尚未创建，忽略即可） */
@@ -144,5 +152,67 @@ export function registerIpcHandlers(): void {
     const snapshot = getCostumeService().randomize()
     broadcastCostumeChanged(snapshot)
     return snapshot
+  })
+
+  ipcMain.handle(IPC_CHANNELS.petWindowResetPosition, (): PetPosition => {
+    return resetPetWindowPosition()
+  })
+
+  ipcMain.handle(IPC_CHANNELS.settingsOpen, (): void => {
+    showSettingsWindow()
+  })
+
+  ipcMain.handle(IPC_CHANNELS.settingsClose, (): void => {
+    closeSettingsWindow()
+  })
+
+  ipcMain.handle(IPC_CHANNELS.settingsGet, (): SettingsSnapshot => {
+    return getSettingsService().getSnapshot()
+  })
+
+  ipcMain.handle(IPC_CHANNELS.settingsSaveBasic, (_event, payload: unknown): SettingsSnapshot => {
+    const parsed = basicSettingsSchema.safeParse(payload)
+    if (!parsed.success) {
+      throw new Error(parsed.error.issues[0]?.message ?? '无效的基础设置')
+    }
+    const snapshot = getSettingsService().saveBasic(parsed.data)
+    // 开机启动仅在打包版本生效，避免开发环境把 electron.exe 写进启动项
+    if (app.isPackaged) {
+      app.setLoginItemSettings({ openAtLogin: parsed.data.autoLaunch })
+    }
+    sendToPetWindow(IPC_CHANNELS.petProfileUpdated, {})
+    return snapshot
+  })
+
+  ipcMain.handle(
+    IPC_CHANNELS.settingsSaveAppearance,
+    (_event, payload: unknown): SettingsSnapshot => {
+      const parsed = appearanceSettingsSchema.safeParse(payload)
+      if (!parsed.success) {
+        throw new Error('无效的外观设置')
+      }
+      const snapshot = getSettingsService().saveAppearance(parsed.data)
+      applyPetAppearance(snapshot.appearance)
+      return snapshot
+    },
+  )
+
+  ipcMain.handle(
+    IPC_CHANNELS.settingsSavePetTuning,
+    (_event, payload: unknown): SettingsSnapshot => {
+      const parsed = petTuningSchema.safeParse(payload)
+      if (!parsed.success) {
+        throw new Error('无效的心情 / 喂养参数')
+      }
+      return getSettingsService().savePetTuning(parsed.data)
+    },
+  )
+
+  ipcMain.handle(IPC_CHANNELS.appOpenExternal, (_event, payload: unknown): Promise<void> => {
+    const parsed = externalUrlSchema.safeParse(payload)
+    if (!parsed.success) {
+      throw new Error('不允许打开该链接')
+    }
+    return shell.openExternal(parsed.data)
   })
 }

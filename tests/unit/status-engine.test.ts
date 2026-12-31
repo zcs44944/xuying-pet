@@ -217,6 +217,49 @@ describe('applyFeeding', () => {
   })
 })
 
+describe('衰减倍率与自定义饱腹阈值', () => {
+  it('slow / fast 倍率缩放衰减，但夜间精力恢复不受影响', () => {
+    const start = localTime(10)
+    const base = makeStatus({ lastTickAt: start })
+    const slow = applyStatusTick(base, start + HOUR_MS, { decayMultiplier: 0.6 })
+    expect(slow.fullness).toBe(48.2)
+    expect(slow.energy).toBe(88.8)
+    expect(slow.mood).toBe(79.28)
+
+    const fast = applyStatusTick(base, start + HOUR_MS, { decayMultiplier: 1.6 })
+    expect(fast.fullness).toBe(45.2)
+    expect(fast.energy).toBe(86.8)
+    expect(fast.mood).toBe(78.08)
+
+    const nightStart = localTime(23)
+    const night = applyStatusTick(makeStatus({ lastTickAt: nightStart }), nightStart + HOUR_MS, {
+      decayMultiplier: 0.5,
+    })
+    expect(night.energy).toBe(95)
+    expect(night.mood).toBe(79.7)
+    expect(night.fullness).toBe(49.1)
+  })
+
+  it('自定义饱腹阈值生效', () => {
+    const item = getFeedItem('strawberry')
+    if (!item) {
+      throw new Error('测试数据缺失')
+    }
+    const now = localTime(10)
+    const rejected = applyFeeding(makeStatus({ fullness: 85, lastTickAt: now }), item, now, {
+      fullnessLimit: 80,
+    })
+    expect(rejected.accepted).toBe(false)
+    expect(rejected.reaction).toBe('full')
+
+    const accepted = applyFeeding(makeStatus({ fullness: 70, lastTickAt: now }), item, now, {
+      fullnessLimit: 80,
+    })
+    expect(accepted.accepted).toBe(true)
+    expect(accepted.status.fullness).toBe(80)
+  })
+})
+
 describe('applyMoodGain', () => {
   it('叠加心情并裁剪上限', () => {
     expect(applyMoodGain(makeStatus({ mood: 50 }), 5, 123).mood).toBe(55)
