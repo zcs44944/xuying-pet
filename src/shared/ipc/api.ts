@@ -1,5 +1,6 @@
 import type { AppInfo } from '../types/app'
 import type { PetPosition, PetWindowState } from '../types/pet-window'
+import type { TrayState } from '../types/tray'
 
 /**
  * preload 通过 contextBridge 暴露给渲染进程的 API。
@@ -19,5 +20,11 @@ export interface XuyingApi {
     commitPosition: (x: number, y: number, snap?: boolean) => Promise<PetPosition>
     /** 设置是否置顶，返回设置后的值 */
     setAlwaysOnTop: (value: boolean) => Promise<boolean>
+  }
+
+  /** 系统托盘相关能力 */
+  tray: {
+    /** 切换托盘图标状态（后续由心情引擎 / 作息模块驱动） */
+    setState: (state: TrayState) => Promise<TrayState>
   }
 }

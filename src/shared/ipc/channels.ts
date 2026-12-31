@@ -14,6 +14,9 @@ export const IPC_CHANNELS = {
   petWindowCommitPosition: 'pet-window:commit-position',
   /** 设置窗口是否置顶 */
   petWindowSetAlwaysOnTop: 'pet-window:set-always-on-top',
+
+  /** 切换托盘图标状态（正常 / 睡觉 / 开心 / 生气 / 委屈 / 后台隐藏） */
+  traySetState: 'tray:set-state',
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]

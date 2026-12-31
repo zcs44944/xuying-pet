@@ -1,4 +1,8 @@
 import { z } from 'zod'
+import { TRAY_STATES } from './types/tray'
+
+/** 托盘图标状态 */
+export const trayStateSchema = z.enum(TRAY_STATES)
 
 /** 窗口坐标 */
 export const petPositionSchema = z.object({

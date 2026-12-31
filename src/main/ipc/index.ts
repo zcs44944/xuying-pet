@@ -1,11 +1,16 @@
 import { app, ipcMain } from 'electron'
 import { APP_NAME, APP_NAME_EN } from '@shared/constants'
 import { IPC_CHANNELS } from '@shared/ipc/channels'
-import { alwaysOnTopSchema, commitPetPositionSchema, movePetWindowSchema } from '@shared/schemas'
+import {
+  alwaysOnTopSchema,
+  commitPetPositionSchema,
+  movePetWindowSchema,
+  trayStateSchema,
+} from '@shared/schemas'
 import type { AppInfo } from '@shared/types/app'
 import type { PetPosition, PetWindowState } from '@shared/types/pet-window'
 import { readPetWindowState } from '../services/window-state'
-import { refreshTrayMenu } from '../tray'
+import { refreshTrayMenu, setTrayState } from '../tray'
 import {
   commitPetWindowPosition,
   getPetWindow,
@@ -64,5 +69,13 @@ export function registerIpcHandlers(): void {
     const result = setPetAlwaysOnTop(parsed.data)
     refreshTrayMenu()
     return result
+  })
+
+  ipcMain.handle(IPC_CHANNELS.traySetState, (_event, payload: unknown) => {
+    const parsed = trayStateSchema.safeParse(payload)
+    if (!parsed.success) {
+      throw new Error('无效的托盘状态')
+    }
+    return setTrayState(parsed.data)
   })
 }

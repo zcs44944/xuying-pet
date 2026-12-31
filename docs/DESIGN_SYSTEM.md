@@ -114,6 +114,8 @@
 ## 5. 图标与插画
 
 - 功能图标统一圆角线性风格，24px 网格，线宽 1.8。
+- 应用图标（桌面 / 安装包）：`resources/icon.ico`、`resources/icon.png`，由设计稿 `桌面应用图标` 切出（小颖抱白猫）。
+- 托盘状态图标：`resources/tray/tray-{normal,sleep,happy,angry,sad,hidden}.png`，共 6 个状态，悬停提示随状态变化。切图脚本见 `scripts/slice-icons.py`。
 - 心情 / 状态 emoji 风格徽章：开心 😊、普通 😐、委屈 🥺、生气 😠。
 - 空状态插画：使用角色 Q 版小图 + 一句短台词，不使用灰色占位图。
 

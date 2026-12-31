@@ -3,6 +3,7 @@ import type { XuyingApi } from '@shared/ipc/api'
 import { IPC_CHANNELS } from '@shared/ipc/channels'
 import type { AppInfo } from '@shared/types/app'
 import type { PetPosition, PetWindowState } from '@shared/types/pet-window'
+import type { TrayState } from '@shared/types/tray'
 
 /**
  * 暴露给渲染进程的最小 API 集合。
@@ -23,6 +24,10 @@ const api: XuyingApi = {
       }) as Promise<PetPosition>,
     setAlwaysOnTop: (value) =>
       ipcRenderer.invoke(IPC_CHANNELS.petWindowSetAlwaysOnTop, value) as Promise<boolean>,
+  },
+  tray: {
+    setState: (state: TrayState) =>
+      ipcRenderer.invoke(IPC_CHANNELS.traySetState, state) as Promise<TrayState>,
   },
 }
 
