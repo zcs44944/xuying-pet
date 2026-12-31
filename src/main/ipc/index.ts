@@ -266,6 +266,15 @@ export function registerIpcHandlers(): void {
     },
   )
 
+  // 拖动外观滑块时实时预览：只应用到窗口，不落库（松手后再走 saveAppearance）
+  ipcMain.handle(IPC_CHANNELS.settingsPreviewAppearance, (_event, payload: unknown): void => {
+    const parsed = appearanceSettingsSchema.safeParse(payload)
+    if (!parsed.success) {
+      throw new Error('无效的外观设置')
+    }
+    applyPetAppearance(parsed.data)
+  })
+
   ipcMain.handle(
     IPC_CHANNELS.settingsSavePetTuning,
     (_event, payload: unknown): SettingsSnapshot => {

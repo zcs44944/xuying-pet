@@ -4,11 +4,12 @@ import type { EffectName } from '@shared/types/character'
 import type { PetPosition } from '@shared/types/pet-window'
 import { eventBus } from '@/core/event-bus'
 import { useBongoCat } from '@/hooks/use-bongo-cat'
+import { useMoodReaction } from '@/hooks/use-mood-reaction'
 import { usePetAnimation } from '@/hooks/use-pet-animation'
 import { usePetChat } from '@/hooks/use-pet-chat'
+import { usePetIdleBehavior } from '@/hooks/use-pet-idle-behavior'
 import { usePetStatus } from '@/hooks/use-pet-status'
 import { useReminders } from '@/hooks/use-reminders'
-import { StatusChip } from '@/modules/feeding/StatusChip'
 import { PetMenu } from '@/modules/pet-menu/PetMenu'
 import { useBubbleStore } from '@/stores/bubble-store'
 
@@ -59,6 +60,8 @@ export function PetHome(): React.JSX.Element {
   usePetStatus()
   useBongoCat()
   useReminders()
+  usePetIdleBehavior(!menuOpen && !isDragging)
+  useMoodReaction()
 
   useEffect(() => {
     let disposed = false
@@ -72,8 +75,13 @@ export function PetHome(): React.JSX.Element {
       .catch((error: unknown) => {
         console.error('[pet] 读取窗口状态失败', error)
       })
+    // 缩放桌宠时主进程会以右下角为锚点调整窗口位置，这里同步拖动基准
+    const offMoved = window.xuying.petWindow.onMoved((nextPosition) => {
+      setPosition(nextPosition)
+    })
     return () => {
       disposed = true
+      offMoved()
     }
   }, [])
 
@@ -154,25 +162,15 @@ export function PetHome(): React.JSX.Element {
 
   return (
     <main
-      className="relative flex h-full w-full items-end justify-center overflow-hidden bg-transparent"
+      className="relative flex h-full w-full items-end justify-center bg-transparent"
       onContextMenu={(event) => {
         event.preventDefault()
         setMenuOpen(true)
       }}
     >
-      {/* 台词气泡 */}
-      {bubble.visible && bubble.message && (
-        <div
-          key={bubble.bubbleId}
-          className="pet-bubble absolute top-5 left-1/2 max-w-[300px] -translate-x-1/2 rounded-[18px] border border-line bg-gradient-to-b from-white to-[#f7f1ff] px-4 py-2.5 text-[13px] leading-5 text-ink shadow-[0_4px_14px_rgba(139,108,246,0.14)]"
-        >
-          {bubble.message}
-        </div>
-      )}
-
-      {/* 角色：可拖动 / 可点击 */}
+      {/* 角色：可拖动 / 可点击；气泡贴在角色头顶 */}
       <div
-        className={`mb-6 h-[270px] w-[220px] cursor-grab touch-none select-none active:cursor-grabbing ${
+        className={`relative mb-5 h-[270px] w-[220px] cursor-grab touch-none select-none active:cursor-grabbing ${
           isDragging ? 'pet-drag-sway' : ''
         }`}
         onPointerDown={handlePointerDown}
@@ -180,6 +178,17 @@ export function PetHome(): React.JSX.Element {
         onPointerUp={handlePointerEnd}
         onPointerCancel={handlePointerEnd}
       >
+        {/* 台词气泡：紧贴角色头顶 */}
+        {bubble.visible && bubble.message && (
+          <div
+            key={bubble.bubbleId}
+            role="status"
+            className="pet-bubble pointer-events-none absolute bottom-full left-1/2 z-10 mb-[-6px] w-max max-w-[228px] -translate-x-1/2 rounded-[16px] border border-line bg-white/95 px-3.5 py-2 text-center text-[13px] leading-[18px] text-ink shadow-[0_6px_16px_rgba(139,108,246,0.18)] backdrop-blur"
+          >
+            {bubble.message}
+          </div>
+        )}
+
         <div key={animation.token} className={`h-full w-full ${effectClass}`} style={effectStyle}>
           <img
             src={animation.imageUrl}
@@ -189,9 +198,6 @@ export function PetHome(): React.JSX.Element {
           />
         </div>
       </div>
-
-      {/* 轻量状态胶囊：心情 / 精力 / 饱腹 */}
-      <StatusChip />
 
       {/* 快捷交互菜单 */}
       {menuOpen && (

@@ -2,13 +2,14 @@ import { join } from 'node:path'
 import { BrowserWindow, shell } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { APP_NAME } from '@shared/constants'
+import { getResourcePath } from '../utils/paths'
 
 /** 配置中心窗口尺寸 */
 const SETTINGS_WINDOW = {
-  width: 880,
-  height: 620,
-  minWidth: 820,
-  minHeight: 560,
+  width: 980,
+  height: 700,
+  minWidth: 920,
+  minHeight: 640,
 } as const
 
 let settingsWindow: BrowserWindow | null = null
@@ -41,6 +42,7 @@ export function createSettingsWindow(): BrowserWindow {
     fullscreenable: false,
     autoHideMenuBar: true,
     title: `${APP_NAME} · 配置中心`,
+    icon: getResourcePath('icon.ico'),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,

@@ -115,6 +115,7 @@ CREATE TABLE IF NOT EXISTS pet_costumes (
 );
 
 -- 默认写入 4 套服装：daily(日常) / maid(女仆·special) / floral(碎花裙·spring) / sporty(运动·summer)
+-- 迁移 v4 追加：yellow(夏日黄裙·summer) / tennis(校园百褶裙·daily·spring)，并把 sporty 顺延到 sort_order=4
 ```
 
 当前穿着的服装记录在 `pet_profile.current_costume`；本季推荐由 `src/shared/domain/costume.ts` 按当前月份计算，不落库。

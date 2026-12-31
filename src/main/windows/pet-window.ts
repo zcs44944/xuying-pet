@@ -2,9 +2,11 @@ import { join } from 'node:path'
 import { BrowserWindow, screen, shell } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { APP_NAME, DEFAULT_PET_WINDOW } from '@shared/constants'
+import { IPC_CHANNELS } from '@shared/ipc/channels'
 import type { PetPosition } from '@shared/types/pet-window'
 import type { AppearanceSettings } from '@shared/types/settings'
 import { patchPetWindowState, readPetWindowState } from '../services/window-state'
+import { getResourcePath } from '../utils/paths'
 
 /** 距屏幕工作区边缘多近时触发贴边吸附（px） */
 const EDGE_SNAP_PX = 24
@@ -101,6 +103,7 @@ export function createPetWindow(): BrowserWindow {
     skipTaskbar: true,
     alwaysOnTop,
     autoHideMenuBar: true,
+    icon: getResourcePath('icon.ico'),
     title: APP_NAME,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -229,6 +232,8 @@ export function applyPetAppearance(appearance: AppearanceSettings): void {
   win.webContents.setZoomFactor(appearance.scale)
   win.setOpacity(appearance.opacity)
   patchPetWindowState({ x: next.x, y: next.y })
+  // 缩放以右下角为锚点，位置会变：通知渲染进程刷新拖动基准
+  sendToPetWindow(IPC_CHANNELS.petWindowMoved, { x: next.x, y: next.y })
 }
 
 /** 把桌宠窗口重置到主屏工作区右下角（保持当前尺寸） */

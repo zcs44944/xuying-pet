@@ -1,6 +1,5 @@
 /** 快捷菜单项 id */
-export type PetMenuItemId =
-  'feed' | 'drink' | 'costume' | 'music' | 'game' | 'weather' | 'chat' | 'settings'
+export type PetMenuItemId = 'feed' | 'drink' | 'costume' | 'game' | 'weather' | 'chat' | 'settings'
 
 export interface PetMenuItem {
   id: PetMenuItemId
@@ -10,12 +9,11 @@ export interface PetMenuItem {
   available: boolean
 }
 
-/** 桌宠快捷交互菜单（右键 / 双击打开） */
+/** 桌宠快捷交互菜单（右键 / 双击打开）；不含音频 / 音乐相关入口 */
 export const PET_MENU_ITEMS: readonly PetMenuItem[] = [
   { id: 'feed', icon: '🍚', label: '喂食', available: true },
   { id: 'drink', icon: '🥤', label: '饮料', available: true },
   { id: 'costume', icon: '👗', label: '换装', available: true },
-  { id: 'music', icon: '🎵', label: '音乐', available: true },
   { id: 'game', icon: '🎮', label: '游戏', available: false },
   { id: 'weather', icon: '🌤️', label: '天气', available: false },
   { id: 'chat', icon: '💬', label: '聊天', available: true },

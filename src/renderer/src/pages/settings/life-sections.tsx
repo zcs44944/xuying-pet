@@ -8,9 +8,9 @@ import type { WeatherSettings, WeatherState } from '@shared/types/weather'
 import { Card, FieldRow, SectionHeader, TextInput, ToggleSwitch, type Notice } from './controls'
 
 const SMALL_INPUT_CLASS =
-  'rounded-[10px] border border-line bg-surface-2/60 px-2.5 py-1.5 text-[12px] text-ink outline-none transition-colors focus:border-primary focus:bg-white'
+  'rounded-[10px] border border-line bg-surface-2/60 px-2.5 py-1.5 text-[13px] text-ink outline-none transition-colors focus:border-primary focus:bg-white'
 const SMALL_BUTTON_CLASS =
-  'rounded-[10px] border border-line bg-white px-3 py-1.5 text-[12px] text-ink transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50'
+  'rounded-[10px] border border-line bg-white px-3 py-1.5 text-[13px] text-ink transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50'
 
 /** 从 IPC 异常中取出可读提示 */
 function extractMessage(error: unknown, fallback: string): string {
@@ -131,7 +131,7 @@ export function WeatherSection(): React.JSX.Element {
                   '城市已更新，天气已获取',
                 )
               }}
-              className="rounded-control bg-primary px-3.5 py-1.5 text-[12px] font-medium text-white shadow-[0_6px_16px_rgba(139,108,246,0.28)] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-control bg-primary px-3.5 py-1.5 text-[13px] font-medium text-white shadow-[0_6px_16px_rgba(139,108,246,0.28)] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
             >
               保存城市
             </button>
@@ -145,14 +145,14 @@ export function WeatherSection(): React.JSX.Element {
               : '设置城市并刷新后显示'
           }
         >
-          <div className="text-right text-[12px] text-ink-secondary">
+          <div className="text-right text-[13px] text-ink-secondary">
             {snapshot && condition ? (
               <>
                 <div>
                   {condition.emoji} {condition.label} · {round1(snapshot.current.temperature)}
                   °C（体感 {round1(snapshot.current.apparentTemperature)}°C）
                 </div>
-                <div className="mt-0.5 text-[11px] text-ink-tertiary">
+                <div className="mt-0.5 text-[12px] text-ink-tertiary">
                   今日 {round1(snapshot.daily.minTemp)} ~ {round1(snapshot.daily.maxTemp)}°C · 湿度{' '}
                   {Math.round(snapshot.current.humidity)}% · 风速{' '}
                   {round1(snapshot.current.windSpeed)} m/s
@@ -174,7 +174,7 @@ export function WeatherSection(): React.JSX.Element {
           >
             立即刷新天气
           </button>
-          <span className="text-[11px] text-ink-tertiary">
+          <span className="text-[12px] text-ink-tertiary">
             天气数据缓存 30 分钟，离线时保留上一次结果
           </span>
         </div>
@@ -182,7 +182,7 @@ export function WeatherSection(): React.JSX.Element {
 
       {error && !state && (
         <Card>
-          <p className="text-[12px] text-danger">{error}</p>
+          <p className="text-[13px] text-danger">{error}</p>
         </Card>
       )}
 
@@ -239,14 +239,14 @@ export function WeatherSection(): React.JSX.Element {
               }}
             />
           </FieldRow>
-          <p className="mt-3 text-[11px] leading-5 text-ink-tertiary">
+          <p className="mt-3 text-[12px] leading-5 text-ink-tertiary">
             天气提醒只在勿扰时段之外、且同一天同一类提醒只触发一次；不会持续采集你的定位。
           </p>
         </Card>
       )}
 
       {notice && (
-        <p className={`mt-3 text-[12px] ${notice.ok ? 'text-success' : 'text-danger'}`}>
+        <p className={`mt-3 text-[13px] ${notice.ok ? 'text-success' : 'text-danger'}`}>
           {notice.text}
         </p>
       )}
@@ -363,9 +363,9 @@ export function FestivalSection(): React.JSX.Element {
       )}
       <Card title="近期节日与节气">
         {!list ? (
-          <p className="text-[12px] text-ink-tertiary">读取中…</p>
+          <p className="text-[13px] text-ink-tertiary">读取中…</p>
         ) : list.length === 0 ? (
-          <p className="text-[12px] text-ink-tertiary">未来 45 天内没有节日或节气。</p>
+          <p className="text-[13px] text-ink-tertiary">未来 45 天内没有节日或节气。</p>
         ) : (
           <ul className="max-h-[300px] space-y-2 overflow-y-auto pr-1">
             {list.map((item) => {
@@ -377,16 +377,16 @@ export function FestivalSection(): React.JSX.Element {
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 text-[12.5px] text-ink">
                         <span className="font-medium">{item.name}</span>
-                        <span className="rounded-full bg-white px-1.5 py-0.5 text-[9px] text-ink-tertiary">
+                        <span className="rounded-full bg-white px-1.5 py-0.5 text-[10px] text-ink-tertiary">
                           {FESTIVAL_KIND_LABELS[item.kind]}
                         </span>
                         {item.customText && (
-                          <span className="rounded-full bg-primary-soft px-1.5 py-0.5 text-[9px] text-primary">
+                          <span className="rounded-full bg-primary-soft px-1.5 py-0.5 text-[10px] text-primary">
                             自定义
                           </span>
                         )}
                       </div>
-                      <div className="mt-1 text-[11px] leading-5 text-ink-secondary">
+                      <div className="mt-1 text-[12px] leading-5 text-ink-secondary">
                         {item.daysLeft === 0 ? '今天' : `${item.daysLeft} 天后`} · {item.date}
                       </div>
                     </div>
@@ -397,7 +397,7 @@ export function FestivalSection(): React.JSX.Element {
                           setEditingId(item.id)
                           setDraftText(displayText)
                         }}
-                        className="shrink-0 text-[11px] text-primary hover:underline"
+                        className="shrink-0 text-[12px] text-primary hover:underline"
                       >
                         改文案
                       </button>
@@ -421,7 +421,7 @@ export function FestivalSection(): React.JSX.Element {
                             const trimmed = draftText.trim()
                             void saveCopy(item.id, trimmed === item.defaultText ? null : trimmed)
                           }}
-                          className="rounded-[10px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white disabled:opacity-50"
+                          className="rounded-[10px] bg-primary px-3 py-1.5 text-[12px] font-medium text-white disabled:opacity-50"
                         >
                           保存文案
                         </button>
@@ -443,14 +443,14 @@ export function FestivalSection(): React.JSX.Element {
                             setEditingId(null)
                             setDraftText('')
                           }}
-                          className="px-2 py-1.5 text-[11px] text-ink-tertiary hover:text-ink"
+                          className="px-2 py-1.5 text-[12px] text-ink-tertiary hover:text-ink"
                         >
                           取消
                         </button>
                       </div>
                     </div>
                   ) : (
-                    <p className="mt-1 text-[11px] leading-5 text-ink-secondary">{displayText}</p>
+                    <p className="mt-1 text-[12px] leading-5 text-ink-secondary">{displayText}</p>
                   )}
                 </li>
               )
@@ -459,7 +459,7 @@ export function FestivalSection(): React.JSX.Element {
         )}
       </Card>
       {notice && (
-        <p className={`mt-3 text-[12px] ${notice.ok ? 'text-success' : 'text-danger'}`}>
+        <p className={`mt-3 text-[13px] ${notice.ok ? 'text-success' : 'text-danger'}`}>
           {notice.text}
         </p>
       )}
@@ -639,7 +639,7 @@ export function BirthdaySection(): React.JSX.Element {
       />
       {!records ? (
         <Card>
-          <p className="text-[12px] text-ink-tertiary">读取中…</p>
+          <p className="text-[13px] text-ink-tertiary">读取中…</p>
         </Card>
       ) : (
         <>
@@ -654,7 +654,7 @@ export function BirthdaySection(): React.JSX.Element {
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       {isPreset ? (
-                        <span className="text-[13px] font-medium text-ink">{record.title}</span>
+                        <span className="text-[14px] font-medium text-ink">{record.title}</span>
                       ) : (
                         <TextInput
                           value={record.title}
@@ -676,7 +676,7 @@ export function BirthdaySection(): React.JSX.Element {
                         className={SMALL_INPUT_CLASS}
                       />
                       {renderRemindSelect(record)}
-                      <label className="flex items-center gap-1.5 text-[11px] text-ink-secondary">
+                      <label className="flex items-center gap-1.5 text-[12px] text-ink-secondary">
                         <ToggleSwitch
                           checked={record.enabled}
                           label={`启用${record.title}`}
@@ -693,7 +693,7 @@ export function BirthdaySection(): React.JSX.Element {
                           onClick={() => {
                             removeCustom(record.id)
                           }}
-                          className="ml-auto text-[11px] text-ink-tertiary hover:text-danger"
+                          className="ml-auto text-[12px] text-ink-tertiary hover:text-danger"
                         >
                           删除
                         </button>
@@ -710,7 +710,7 @@ export function BirthdaySection(): React.JSX.Element {
 
           <Card title="接下来 60 天">
             {upcoming.length === 0 ? (
-              <p className="text-[12px] text-ink-tertiary">
+              <p className="text-[13px] text-ink-tertiary">
                 还没有设置日期，或者 60 天内没有要纪念的日子。
               </p>
             ) : (
@@ -718,7 +718,7 @@ export function BirthdaySection(): React.JSX.Element {
                 {upcoming.map((item) => (
                   <li
                     key={item.record.id}
-                    className="flex items-center justify-between rounded-[12px] bg-surface-2/60 px-3 py-2 text-[12px]"
+                    className="flex items-center justify-between rounded-[12px] bg-surface-2/60 px-3 py-2 text-[13px]"
                   >
                     <span className="text-ink">{item.record.title}</span>
                     <span className="text-ink-secondary">
@@ -737,12 +737,12 @@ export function BirthdaySection(): React.JSX.Element {
               onClick={() => {
                 void handleSave()
               }}
-              className="rounded-control bg-primary px-5 py-2 text-[13px] font-medium text-white shadow-[0_6px_16px_rgba(139,108,246,0.28)] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-control bg-primary px-5 py-2 text-[14px] font-medium text-white shadow-[0_6px_16px_rgba(139,108,246,0.28)] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
             >
               保存
             </button>
             {notice && (
-              <span className={`text-[12px] ${notice.ok ? 'text-success' : 'text-danger'}`}>
+              <span className={`text-[13px] ${notice.ok ? 'text-success' : 'text-danger'}`}>
                 {notice.text}
               </span>
             )}
@@ -750,7 +750,7 @@ export function BirthdaySection(): React.JSX.Element {
         </>
       )}
       {!records && notice && (
-        <p className={`mt-3 text-[12px] ${notice.ok ? 'text-success' : 'text-danger'}`}>
+        <p className={`mt-3 text-[13px] ${notice.ok ? 'text-success' : 'text-danger'}`}>
           {notice.text}
         </p>
       )}
@@ -837,7 +837,7 @@ export function ReminderSection(): React.JSX.Element {
       />
       {!settings || !state ? (
         <Card>
-          <p className="text-[12px] text-ink-tertiary">读取中…</p>
+          <p className="text-[13px] text-ink-tertiary">读取中…</p>
         </Card>
       ) : (
         <>
@@ -866,7 +866,7 @@ export function ReminderSection(): React.JSX.Element {
                   }}
                   className={`${SMALL_INPUT_CLASS} w-[64px]`}
                 />
-                <span className="text-[12px] text-ink-tertiary">点 ~</span>
+                <span className="text-[13px] text-ink-tertiary">点 ~</span>
                 <input
                   type="number"
                   aria-label="整点报时结束小时"
@@ -878,7 +878,7 @@ export function ReminderSection(): React.JSX.Element {
                   }}
                   className={`${SMALL_INPUT_CLASS} w-[64px]`}
                 />
-                <span className="text-[12px] text-ink-tertiary">点</span>
+                <span className="text-[13px] text-ink-tertiary">点</span>
               </div>
             </FieldRow>
           </Card>
@@ -933,7 +933,7 @@ export function ReminderSection(): React.JSX.Element {
 
           <Card title="自定义日程">
             {custom.length === 0 ? (
-              <p className="mb-2 text-[12px] text-ink-tertiary">
+              <p className="mb-2 text-[13px] text-ink-tertiary">
                 还没有自定义提醒，比如“喝水”“开周会”。
               </p>
             ) : (
@@ -980,7 +980,7 @@ export function ReminderSection(): React.JSX.Element {
                       onClick={() => {
                         setCustom((list) => list.filter((entry) => entry.id !== item.id))
                       }}
-                      className="text-[11px] text-ink-tertiary hover:text-danger"
+                      className="text-[12px] text-ink-tertiary hover:text-danger"
                     >
                       删除
                     </button>
@@ -1006,7 +1006,7 @@ export function ReminderSection(): React.JSX.Element {
             >
               ＋ 添加提醒
             </button>
-            <p className="mt-2 text-[11px] text-ink-tertiary">
+            <p className="mt-2 text-[12px] text-ink-tertiary">
               自定义提醒每天到点触发一次；最多 20 条。
             </p>
           </Card>
@@ -1035,7 +1035,7 @@ export function ReminderSection(): React.JSX.Element {
                   }}
                   className={SMALL_INPUT_CLASS}
                 />
-                <span className="text-[12px] text-ink-tertiary">~</span>
+                <span className="text-[13px] text-ink-tertiary">~</span>
                 <input
                   type="time"
                   aria-label="勿扰结束时间"
@@ -1056,12 +1056,12 @@ export function ReminderSection(): React.JSX.Element {
               onClick={() => {
                 void handleSave()
               }}
-              className="rounded-control bg-primary px-5 py-2 text-[13px] font-medium text-white shadow-[0_6px_16px_rgba(139,108,246,0.28)] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-control bg-primary px-5 py-2 text-[14px] font-medium text-white shadow-[0_6px_16px_rgba(139,108,246,0.28)] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
             >
               保存全部
             </button>
             {notice && (
-              <span className={`text-[12px] ${notice.ok ? 'text-success' : 'text-danger'}`}>
+              <span className={`text-[13px] ${notice.ok ? 'text-success' : 'text-danger'}`}>
                 {notice.text}
               </span>
             )}

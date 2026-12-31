@@ -47,6 +47,8 @@ export interface XuyingApi {
     setAlwaysOnTop: (value: boolean) => Promise<boolean>
     /** 把桌宠窗口重置到主屏工作区右下角，返回最终位置 */
     resetPosition: () => Promise<PetPosition>
+    /** 订阅主进程调整窗口位置（缩放时保持右下角锚定）的事件，返回取消订阅函数 */
+    onMoved: (listener: (position: PetPosition) => void) => () => void
   }
 
   /** 系统托盘相关能力 */
@@ -101,6 +103,8 @@ export interface XuyingApi {
     saveBasic: (value: BasicSettings) => Promise<SettingsSnapshot>
     /** 保存外观设置（主进程会立即应用到桌宠窗口） */
     saveAppearance: (value: AppearanceSettings) => Promise<SettingsSnapshot>
+    /** 实时预览外观设置（拖动滑块时调用，不落库） */
+    previewAppearance: (value: AppearanceSettings) => Promise<void>
     /** 保存心情 / 喂养参数 */
     savePetTuning: (value: PetTuningSettings) => Promise<SettingsSnapshot>
   }

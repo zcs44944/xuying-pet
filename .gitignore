@@ -38,3 +38,9 @@ desktop.ini
 .tmp/
 tmp/
 *.local
+
+# 本地临时目录
+.tmp/
+
+# 本地临时目录
+.tmp/

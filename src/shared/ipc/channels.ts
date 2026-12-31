@@ -14,6 +14,8 @@ export const IPC_CHANNELS = {
   petWindowCommitPosition: 'pet-window:commit-position',
   /** 设置窗口是否置顶 */
   petWindowSetAlwaysOnTop: 'pet-window:set-always-on-top',
+  /** 主进程 -> 渲染进程：窗口位置被主进程调整（缩放 / 不透明度变化） */
+  petWindowMoved: 'pet-window:moved',
 
   /** 切换托盘图标状态（正常 / 睡觉 / 开心 / 生气 / 委屈 / 后台隐藏） */
   traySetState: 'tray:set-state',
@@ -50,6 +52,8 @@ export const IPC_CHANNELS = {
   settingsSaveBasic: 'settings:save-basic',
   /** 保存外观设置（缩放 / 透明度） */
   settingsSaveAppearance: 'settings:save-appearance',
+  /** 实时预览外观设置（不落库，拖动滑块时立即生效） */
+  settingsPreviewAppearance: 'settings:preview-appearance',
   /** 保存心情 / 喂养参数 */
   settingsSavePetTuning: 'settings:save-pet-tuning',
   /** 重置桌宠窗口位置到主屏右下角 */

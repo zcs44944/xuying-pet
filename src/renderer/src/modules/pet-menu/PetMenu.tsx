@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { listFeedItems, type FeedItemId } from '@shared/data/feed-items'
 import { MOOD_LEVEL_META } from '@shared/domain/status-engine'
 import type { FeedItemType } from '@shared/types/pet'
-import { eventBus } from '@/core/event-bus'
 import { say } from '@/modules/chat'
 import { feedPet } from '@/modules/feeding'
 import { usePetStatusStore } from '@/stores/pet-status-store'
@@ -60,19 +59,6 @@ export function PetMenu({ onClose }: PetMenuProps): React.JSX.Element {
         break
       case 'drink':
         setView('drink')
-        break
-      case 'music':
-        eventBus.emit('animation:request', {
-          action: 'music',
-          once: true,
-          durationMs: 8000,
-          restart: true,
-        })
-        say('music')
-        void window.xuying.randomEvent.reportActivity({ kind: 'music' }).catch((error: unknown) => {
-          console.error('[pet] 上报听歌行为失败', error)
-        })
-        onClose()
         break
       case 'settings':
         openSettings()

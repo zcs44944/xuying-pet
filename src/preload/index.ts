@@ -49,6 +49,15 @@ const api: XuyingApi = {
       ipcRenderer.invoke(IPC_CHANNELS.petWindowSetAlwaysOnTop, value) as Promise<boolean>,
     resetPosition: () =>
       ipcRenderer.invoke(IPC_CHANNELS.petWindowResetPosition) as Promise<PetPosition>,
+    onMoved: (listener) => {
+      const handler = (_event: IpcRendererEvent, position: PetPosition): void => {
+        listener(position)
+      }
+      ipcRenderer.on(IPC_CHANNELS.petWindowMoved, handler)
+      return () => {
+        ipcRenderer.off(IPC_CHANNELS.petWindowMoved, handler)
+      }
+    },
   },
   tray: {
     setState: (state: TrayState) =>
@@ -100,6 +109,8 @@ const api: XuyingApi = {
       ipcRenderer.invoke(IPC_CHANNELS.settingsSaveBasic, value) as Promise<SettingsSnapshot>,
     saveAppearance: (value: AppearanceSettings) =>
       ipcRenderer.invoke(IPC_CHANNELS.settingsSaveAppearance, value) as Promise<SettingsSnapshot>,
+    previewAppearance: (value: AppearanceSettings) =>
+      ipcRenderer.invoke(IPC_CHANNELS.settingsPreviewAppearance, value) as Promise<void>,
     savePetTuning: (value: PetTuningSettings) =>
       ipcRenderer.invoke(IPC_CHANNELS.settingsSavePetTuning, value) as Promise<SettingsSnapshot>,
   },

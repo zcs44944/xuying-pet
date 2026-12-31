@@ -19,6 +19,9 @@ export type ChatScene =
   | 'feed:full'
   | 'feed:tease'
   | 'bongocat:rest'
+  | 'mood:angry'
+  | 'mood:wronged'
+  | 'mood:happy'
 
 /** 本地台词库：场景 -> 台词模板（支持 {owner}、{name} 等变量） */
 export const CHAT_LINES: Record<ChatScene, readonly string[]> = {
@@ -93,6 +96,21 @@ export const CHAT_LINES: Record<ChatScene, readonly string[]> = {
     '你已经连着喂我这么多次啦，是想把我喂胖吗！',
     '呀，又喂…{item}再好吃也要歇一歇呀～',
     '停停停，小肚子要抗议啦！',
+  ],
+  'mood:angry': [
+    '哼！{owner}这么久都不理我，我真的要生气了！',
+    '再不理我，小颖就要闹脾气了哦…',
+    '生气中！哄不好的那种（偷偷看你一眼）',
+  ],
+  'mood:wronged': [
+    '有点委屈…{owner}是不是把我忘在角落了？',
+    '呜…好久没陪我玩了，抱一下都不行吗？',
+    '心情掉下来了…喂我吃点好吃的就原谅你。',
+  ],
+  'mood:happy': [
+    '今天心情超好！{owner}最好了～',
+    '和小颖在一起，每天都要开开心心的！',
+    '嘿嘿，现在的心情是满满的电量～',
   ],
   'bongocat:rest': [
     '已经专注好久啦，{owner}起来伸个懒腰吧～',

@@ -18,13 +18,12 @@ function formatLastWorn(timestamp: number | null): string {
 
 /**
  * 换装间页面（独立窗口）。
- * 左侧服装网格：点卡片试穿（仅预览，不保存）；右侧详情：展示选中服装并可「就穿这套」保存；
- * 支持收藏切换、随机换装、本季推荐标识；数据经 IPC 由主进程持久化。
+ * 左侧服装网格：点一下卡片就直接换上（立即生效、无需二次确认）；右上角心形收藏；
+ * 右侧展示当前穿着的大图与信息；支持随机换装与本季推荐标识；数据经 IPC 由主进程持久化。
  */
 export function WardrobePage(): React.JSX.Element {
   const [wardrobe, setWardrobe] = useState<WardrobeSnapshot | null>(null)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -32,7 +31,6 @@ export function WardrobePage(): React.JSX.Element {
     try {
       const snapshot = await fetchWardrobe()
       setWardrobe(snapshot)
-      setSelectedId((current) => current ?? snapshot.currentCostumeId)
       setError(null)
     } catch (loadError) {
       console.error('[wardrobe] 读取衣柜失败', loadError)
@@ -44,11 +42,9 @@ export function WardrobePage(): React.JSX.Element {
     let cancelled = false
     fetchWardrobe()
       .then((snapshot) => {
-        if (cancelled) {
-          return
+        if (!cancelled) {
+          setWardrobe(snapshot)
         }
-        setWardrobe(snapshot)
-        setSelectedId((current) => current ?? snapshot.currentCostumeId)
       })
       .catch((loadError: unknown) => {
         if (cancelled) {
@@ -62,174 +58,182 @@ export function WardrobePage(): React.JSX.Element {
     }
   }, [])
 
-  const selected = wardrobe?.costumes.find((costume) => costume.id === selectedId) ?? null
-  const selectedImageUrl = selected ? getCostumeImageUrl(selected.id) : null
+  const current =
+    wardrobe?.costumes.find((costume) => costume.id === wardrobe.currentCostumeId) ?? null
+  const currentImageUrl = current ? getCostumeImageUrl(current.id) : null
   const seasonMeta = wardrobe ? SEASON_META[wardrobe.season] : null
+  const recommended =
+    wardrobe?.costumes.find((costume) => costume.id === wardrobe.recommendedCostumeId) ?? null
 
-  const applySnapshot = (snapshot: WardrobeSnapshot, nextSelectedId?: string): void => {
-    setWardrobe(snapshot)
-    if (nextSelectedId) {
-      setSelectedId(nextSelectedId)
-    }
-  }
-
-  const handleEquip = async (): Promise<void> => {
-    if (!selected || !wardrobe || selected.id === wardrobe.currentCostumeId || busy) {
+  /** 点击卡片直接换上（无二次确认） */
+  const handleEquip = async (costumeId: string): Promise<void> => {
+    if (!wardrobe || busyId !== null || costumeId === wardrobe.currentCostumeId) {
       return
     }
-    setBusy(true)
+    setBusyId(costumeId)
     setNotice(null)
     try {
-      const snapshot = await window.xuying.costume.equip(selected.id)
-      applySnapshot(snapshot, snapshot.currentCostumeId)
+      const snapshot = await window.xuying.costume.equip(costumeId)
+      setWardrobe(snapshot)
       const worn = snapshot.costumes.find((costume) => costume.id === snapshot.currentCostumeId)
       setNotice(worn ? `已换上「${worn.name}」` : '换好啦')
     } catch (equipError) {
       console.error('[wardrobe] 换装失败', equipError)
       setNotice('换装失败，请稍后再试')
     } finally {
-      setBusy(false)
+      setBusyId(null)
     }
   }
 
   const handleToggleFavorite = async (costumeId: string): Promise<void> => {
-    if (busy) {
+    if (busyId !== null) {
       return
     }
-    setBusy(true)
+    setBusyId(costumeId)
     try {
       const snapshot = await window.xuying.costume.toggleFavorite(costumeId)
-      applySnapshot(snapshot)
+      setWardrobe(snapshot)
     } catch (favoriteError) {
       console.error('[wardrobe] 收藏失败', favoriteError)
       setNotice('收藏没保存成功')
     } finally {
-      setBusy(false)
+      setBusyId(null)
     }
   }
 
   const handleRandom = async (): Promise<void> => {
-    if (busy) {
+    if (busyId !== null) {
       return
     }
-    setBusy(true)
+    setBusyId('__random__')
     setNotice(null)
     try {
       const snapshot = await window.xuying.costume.random()
-      applySnapshot(snapshot, snapshot.currentCostumeId)
+      setWardrobe(snapshot)
       const worn = snapshot.costumes.find((costume) => costume.id === snapshot.currentCostumeId)
       setNotice(worn ? `随机换上了「${worn.name}」` : '换好啦')
     } catch (randomError) {
       console.error('[wardrobe] 随机换装失败', randomError)
       setNotice('随机换装失败，请稍后再试')
     } finally {
-      setBusy(false)
+      setBusyId(null)
     }
   }
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-gradient-to-br from-[#fbf8ff] via-[#f7f1ff] to-[#fdeef8] text-ink">
-      <header className="app-drag flex items-center justify-between px-6 pt-4 pb-2">
-        <div>
-          <h1 className="text-[17px] font-semibold">小颖的换装间</h1>
-          <p className="mt-1 text-[11px] text-ink-secondary">
-            {seasonMeta
-              ? `${seasonMeta.emoji} ${seasonMeta.label} · 点卡片试穿，满意就穿上吧～`
-              : '点卡片试穿，满意就穿上吧～'}
+    <div className="flex h-full flex-col overflow-hidden bg-gradient-to-br from-[#fbf8ff] via-[#f7f2ff] to-[#fdeef8] text-ink">
+      {/* 标题栏：只有中间空白区域可拖动，按钮位于拖拽区之外 */}
+      <header className="flex h-14 shrink-0 items-center gap-3 px-6">
+        <div className="min-w-0">
+          <h1 className="text-[19px] leading-6 font-semibold tracking-tight">小颖的换装间</h1>
+          <p className="mt-0.5 text-[12px] text-ink-secondary">
+            {wardrobe
+              ? `共 ${wardrobe.costumes.length} 套服装${seasonMeta ? ` · ${seasonMeta.emoji} ${seasonMeta.label}` : ''} · 点一下衣服立刻换上`
+              : '准备打开衣柜…'}
           </p>
         </div>
-        <div className="app-no-drag flex items-center gap-2">
-          <button
-            type="button"
-            disabled={busy || !wardrobe}
-            onClick={() => {
-              void handleRandom()
-            }}
-            className="rounded-full border border-line bg-white/90 px-3.5 py-1.5 text-[12px] text-ink transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            🎲 随机换装
-          </button>
-          <button
-            type="button"
-            aria-label="关闭换装间"
-            onClick={() => {
-              void window.xuying.wardrobe.close()
-            }}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white/90 text-[15px] text-ink-secondary transition-colors hover:border-danger hover:text-danger"
-          >
-            ×
-          </button>
-        </div>
+        <div className="app-drag h-full min-w-0 flex-1" />
+        <button
+          type="button"
+          disabled={busyId !== null || !wardrobe}
+          onClick={() => {
+            void handleRandom()
+          }}
+          className="rounded-full border border-line bg-white/95 px-4 py-2 text-[13px] font-medium text-ink shadow-[0_4px_12px_rgba(139,108,246,0.12)] transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          🎲 随机换装
+        </button>
+        <button
+          type="button"
+          aria-label="关闭换装间"
+          title="关闭"
+          onClick={() => {
+            void window.xuying.wardrobe.close().catch((closeError: unknown) => {
+              console.error('[wardrobe] 关闭窗口失败', closeError)
+            })
+          }}
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-[18px] leading-none text-ink-secondary transition-colors hover:border-danger hover:bg-danger hover:text-white"
+        >
+          ×
+        </button>
       </header>
 
       {error ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 text-[13px] text-ink-secondary">
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 text-[14px] text-ink-secondary">
           <span>{error}</span>
           <button
             type="button"
             onClick={() => {
               void loadWardrobe()
             }}
-            className="rounded-full bg-primary px-4 py-1.5 text-[12px] text-white"
+            className="rounded-full bg-primary px-5 py-2 text-[13px] text-white"
           >
             重试
           </button>
         </div>
-      ) : !wardrobe || !selected ? (
-        <div className="flex flex-1 items-center justify-center text-[13px] text-ink-tertiary">
+      ) : !wardrobe || !current ? (
+        <div className="flex flex-1 items-center justify-center text-[14px] text-ink-tertiary">
           正在打开衣柜…
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 gap-5 px-6 pt-2 pb-5">
+        <div className="flex min-h-0 flex-1 gap-6 px-6 pt-3 pb-6">
           <section
             aria-label="服装列表"
-            className="grid min-h-0 flex-1 grid-cols-2 content-start gap-3 overflow-y-auto pr-1"
+            className="grid min-h-0 flex-1 grid-cols-3 content-start gap-3.5 overflow-y-auto pr-1"
           >
             {wardrobe.costumes.map((costume) => {
               const imageUrl = getCostumeImageUrl(costume.id)
               const isCurrent = costume.id === wardrobe.currentCostumeId
-              const isSelected = costume.id === selected.id
               const isRecommended = costume.id === wardrobe.recommendedCostumeId
+              const isBusy = busyId === costume.id
               return (
-                <div key={costume.id} className="relative">
+                <div
+                  key={costume.id}
+                  className={`group relative rounded-[20px] border-2 transition-all duration-150 ${
+                    isCurrent
+                      ? 'border-primary bg-gradient-to-b from-[#f5efff] to-white shadow-[0_10px_24px_rgba(139,108,246,0.20)]'
+                      : 'border-transparent bg-white/90 shadow-[0_4px_14px_rgba(139,108,246,0.07)] hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[0_10px_22px_rgba(139,108,246,0.14)]'
+                  } ${isBusy ? 'opacity-70' : ''}`}
+                >
                   <button
                     type="button"
-                    aria-pressed={isSelected}
+                    aria-pressed={isCurrent}
+                    aria-label={isCurrent ? `${costume.name}（已穿着）` : `换上${costume.name}`}
+                    disabled={busyId !== null}
                     onClick={() => {
-                      setSelectedId(costume.id)
-                      setNotice(null)
+                      void handleEquip(costume.id)
                     }}
-                    className={`flex w-full flex-col items-center rounded-[18px] border-2 bg-white/90 px-3 pt-3 pb-2.5 transition-all ${
-                      isSelected
-                        ? 'border-primary shadow-[0_6px_18px_rgba(139,108,246,0.22)]'
-                        : 'border-transparent hover:border-line hover:bg-white'
-                    }`}
+                    className="flex w-full flex-col items-center rounded-[18px] px-3 pt-3 pb-3 text-left disabled:cursor-wait"
                   >
-                    <div className="relative flex h-[140px] w-full items-end justify-center overflow-hidden rounded-[14px] bg-gradient-to-b from-[#f2ebff] to-white">
+                    <div className="relative flex h-[150px] w-full items-end justify-center overflow-hidden rounded-[16px] bg-gradient-to-b from-[#f2ebff] to-white">
                       {imageUrl ? (
                         <img
                           src={imageUrl}
                           alt={costume.name}
                           draggable={false}
-                          className="h-full w-full object-contain p-1.5"
+                          className="h-full w-full object-contain p-1.5 transition-transform duration-200 group-hover:scale-[1.03]"
                         />
                       ) : (
-                        <span className="pb-12 text-[11px] text-ink-tertiary">暂无立绘</span>
+                        <span className="pb-12 text-[12px] text-ink-tertiary">暂无立绘</span>
                       )}
                       {isCurrent && (
-                        <span className="absolute top-2 left-2 rounded-full bg-primary px-2 py-0.5 text-[10px] leading-none text-white">
+                        <span className="absolute top-2 left-2 rounded-full bg-primary px-2.5 py-0.5 text-[11px] leading-[16px] text-white shadow-[0_2px_6px_rgba(139,108,246,0.35)]">
                           穿着中
                         </span>
                       )}
                       {isRecommended && !isCurrent && (
-                        <span className="absolute top-2 left-2 rounded-full bg-accent px-2 py-0.5 text-[10px] leading-none text-ink">
+                        <span className="absolute top-2 left-2 rounded-full bg-accent px-2.5 py-0.5 text-[11px] leading-[16px] text-ink">
                           本季推荐
                         </span>
                       )}
                     </div>
-                    <div className="mt-2 w-full pr-7 text-left">
-                      <div className="text-[13px] font-medium">{costume.name}</div>
-                      <div className="mt-0.5 text-[10px] text-ink-tertiary">
+                    <div className="mt-2.5 w-full pr-9 pl-1">
+                      <div
+                        className={`truncate text-[15px] font-semibold ${isCurrent ? 'text-primary' : 'text-ink'}`}
+                      >
+                        {costume.name}
+                      </div>
+                      <div className="mt-0.5 text-[12px] text-ink-tertiary">
                         {COSTUME_CATEGORY_LABELS[costume.category]}
                         {costume.season ? ` · ${SEASON_META[costume.season].label}` : ''}
                       </div>
@@ -243,7 +247,7 @@ export function WardrobePage(): React.JSX.Element {
                     onClick={() => {
                       void handleToggleFavorite(costume.id)
                     }}
-                    className={`absolute right-2.5 bottom-2.5 flex h-6 w-6 items-center justify-center rounded-full text-[13px] transition-colors ${
+                    className={`absolute right-2.5 bottom-2.5 flex h-8 w-8 items-center justify-center rounded-full text-[17px] transition-colors ${
                       costume.favorite
                         ? 'bg-[#ffe6f0] text-danger'
                         : 'text-ink-tertiary hover:bg-primary-soft hover:text-primary'
@@ -256,49 +260,46 @@ export function WardrobePage(): React.JSX.Element {
             })}
           </section>
 
-          <aside className="flex w-[248px] shrink-0 flex-col rounded-card border border-line bg-white/90 p-4 shadow-[0_8px_24px_rgba(139,108,246,0.10)]">
-            <div className="flex h-[176px] items-center justify-center overflow-hidden rounded-[16px] bg-gradient-to-b from-[#f2ebff] to-white">
-              {selectedImageUrl && (
+          <aside className="flex w-[264px] shrink-0 flex-col rounded-[24px] border border-line/80 bg-white/92 p-5 shadow-[0_10px_28px_rgba(139,108,246,0.12)]">
+            <div className="flex items-center justify-between">
+              <span className="text-[12px] font-medium tracking-[0.08em] text-ink-tertiary">
+                当前穿着
+              </span>
+              {recommended?.id === current.id && (
+                <span className="rounded-full bg-accent/80 px-2.5 py-0.5 text-[11px] text-ink">
+                  本季推荐
+                </span>
+              )}
+            </div>
+            <div className="mt-3 flex h-[250px] items-center justify-center overflow-hidden rounded-[18px] bg-gradient-to-b from-[#f2ebff] to-white">
+              {currentImageUrl && (
                 <img
-                  src={selectedImageUrl}
-                  alt={selected.name}
+                  src={currentImageUrl}
+                  alt={current.name}
                   draggable={false}
                   className="h-full w-full object-contain p-2"
                 />
               )}
             </div>
-            <div className="mt-3">
-              <div className="text-[15px] font-semibold">{selected.name}</div>
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] text-ink-secondary">
-                <span className="rounded-full bg-primary-soft px-2 py-0.5">
-                  {COSTUME_CATEGORY_LABELS[selected.category]}
+            <div className="mt-4">
+              <div className="text-[20px] font-semibold tracking-tight">{current.name}</div>
+              <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px] text-ink-secondary">
+                <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-primary">
+                  {COSTUME_CATEGORY_LABELS[current.category]}
                 </span>
-                {selected.season && (
-                  <span className="rounded-full bg-surface-2 px-2 py-0.5">
-                    {SEASON_META[selected.season].emoji} {SEASON_META[selected.season].label}
+                {current.season && (
+                  <span className="rounded-full bg-surface-2 px-2.5 py-0.5">
+                    {SEASON_META[current.season].emoji} {SEASON_META[current.season].label}
                   </span>
                 )}
-                {selected.id === wardrobe.recommendedCostumeId && (
-                  <span className="rounded-full bg-accent/70 px-2 py-0.5 text-ink">本季推荐</span>
-                )}
+              </div>
+              <div className="mt-2.5 text-[12px] text-ink-tertiary">
+                穿过 {current.wearCount} 次 · {formatLastWorn(current.lastWornAt)}
               </div>
             </div>
-            <div className="mt-2 text-[11px] text-ink-tertiary">
-              穿过 {selected.wearCount} 次 · {formatLastWorn(selected.lastWornAt)}
-            </div>
-            <div className="mt-auto space-y-2 pt-3">
-              <button
-                type="button"
-                disabled={selected.id === wardrobe.currentCostumeId || busy}
-                onClick={() => {
-                  void handleEquip()
-                }}
-                className="w-full rounded-control bg-primary py-2.5 text-[13px] font-medium text-white shadow-[0_6px_16px_rgba(139,108,246,0.32)] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-tertiary disabled:shadow-none"
-              >
-                {selected.id === wardrobe.currentCostumeId ? '已穿着这套' : '就穿这套'}
-              </button>
-              <p className="min-h-[16px] text-center text-[11px] text-primary">{notice ?? ''}</p>
-            </div>
+            <p className="mt-auto min-h-[20px] pt-3 text-center text-[13px] font-medium text-primary">
+              {notice ?? ''}
+            </p>
           </aside>
         </div>
       )}

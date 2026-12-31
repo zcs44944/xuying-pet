@@ -1,15 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { SettingsSnapshot } from '@shared/types/settings'
+import brandIcon from '@/assets/brand/icon.png'
 import type { Notice } from './controls'
 import { BirthdaySection, FestivalSection, ReminderSection, WeatherSection } from './life-sections'
-import { SETTINGS_SECTIONS, type SettingsSectionId } from './nav'
+import {
+  SETTINGS_GROUPS,
+  SETTINGS_SECTIONS,
+  type SettingsGroupId,
+  type SettingsSectionId,
+} from './nav'
 import {
   AboutSection,
   AppearanceSection,
   BasicSection,
   BongoCatSection,
   CharacterSection,
-  ComingSoonSection,
   DataSection,
   FeedingSection,
   MoodSection,
@@ -20,9 +25,12 @@ function fetchSettings(): Promise<SettingsSnapshot> {
   return window.xuying.settings.get()
 }
 
+/** 导航分组顺序 */
+const GROUP_ORDER: readonly SettingsGroupId[] = ['pet', 'life', 'system']
+
 /**
- * 配置中心页面（独立窗口）：左侧导航 + 右侧内容。
- * 已就绪页面直接读写主进程设置并立即生效；未开放页面只展示计划说明，不放假开关。
+ * 配置中心页面（独立窗口）：左侧分组导航 + 右侧内容。
+ * 所有页面均读写主进程设置并立即生效；不含 AI 对话与音频设置（纯本地规则、无音频）。
  */
 export function SettingsPage(): React.JSX.Element {
   const [snapshot, setSnapshot] = useState<SettingsSnapshot | null>(null)
@@ -87,6 +95,20 @@ export function SettingsPage(): React.JSX.Element {
     }
   }
 
+  /** 外观自动保存：不走 busy 锁，避免连续拖动时丢掉最后一次保存 */
+  const saveAppearanceSilently = (value: SettingsSnapshot['appearance']): void => {
+    void window.xuying.settings
+      .saveAppearance(value)
+      .then((next) => {
+        setSnapshot(next)
+        setNotice({ text: '外观已生效', ok: true })
+      })
+      .catch((saveError: unknown) => {
+        console.error('[settings] 保存外观失败', saveError)
+        setNotice({ text: '外观没保存成功，请再拖一次', ok: false })
+      })
+  }
+
   const handleResetPosition = (): void => {
     setResetNotice(null)
     void window.xuying.petWindow
@@ -106,7 +128,7 @@ export function SettingsPage(): React.JSX.Element {
     }
     if (!snapshot) {
       return (
-        <div className="flex h-full items-center justify-center text-[13px] text-ink-tertiary">
+        <div className="flex h-full items-center justify-center text-[14px] text-ink-tertiary">
           正在加载设置…
         </div>
       )
@@ -133,13 +155,16 @@ export function SettingsPage(): React.JSX.Element {
           <AppearanceSection
             key={activeMeta.id}
             appearance={snapshot.appearance}
-            busy={busy}
-            notice={notice}
             resetNotice={resetNotice}
             onResetPosition={handleResetPosition}
-            onSave={(value) => {
-              void runSave(() => window.xuying.settings.saveAppearance(value), '外观已应用')
+            onPreview={(value) => {
+              void window.xuying.settings
+                .previewAppearance(value)
+                .catch((previewError: unknown) => {
+                  console.error('[settings] 预览外观失败', previewError)
+                })
             }}
+            onSave={saveAppearanceSilently}
           />
         )
       case 'character':
@@ -190,79 +215,95 @@ export function SettingsPage(): React.JSX.Element {
       case 'about':
         return <AboutSection key={activeMeta.id} />
       default:
-        return <ComingSoonSection key={activeMeta.id} meta={activeMeta} />
+        return <></>
     }
   }
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-bg text-ink">
-      <header className="app-drag flex h-11 shrink-0 items-center justify-between border-b border-line bg-white/75 px-4 backdrop-blur">
-        <div className="flex items-center gap-2 text-[13px] font-medium">
-          <span className="text-[15px] leading-none">⚙️</span>
-          配置中心
-          <span className="ml-1 text-[11px] font-normal text-ink-tertiary">小颖桌宠</span>
-        </div>
+    <div className="flex h-full flex-col overflow-hidden bg-gradient-to-br from-[#fbf8ff] via-[#f7f2ff] to-[#fdeef8] text-ink">
+      {/* 标题栏：只有中间的空白区域可拖动，关闭按钮位于拖拽区之外，避免被拖拽区吞掉点击 */}
+      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line/70 bg-white/75 px-4 backdrop-blur">
+        <img
+          src={brandIcon}
+          alt=""
+          draggable={false}
+          className="h-7 w-7 rounded-[8px] shadow-[0_2px_6px_rgba(139,108,246,0.25)]"
+        />
+        <span className="text-[15px] font-semibold tracking-tight">配置中心</span>
+        <span className="text-[12px] text-ink-tertiary">小颖桌宠</span>
+        <div className="app-drag h-full min-w-0 flex-1" />
         <button
           type="button"
           aria-label="关闭配置中心"
+          title="关闭"
           onClick={() => {
-            void window.xuying.settings.close()
+            void window.xuying.settings.close().catch((closeError: unknown) => {
+              console.error('[settings] 关闭窗口失败', closeError)
+            })
           }}
-          className="app-no-drag flex h-7 w-7 items-center justify-center rounded-full border border-line bg-white text-[14px] text-ink-secondary transition-colors hover:border-danger hover:text-danger"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-white text-[17px] leading-none text-ink-secondary transition-colors hover:border-danger hover:bg-danger hover:text-white"
         >
           ×
         </button>
       </header>
 
       {error && !snapshot ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 text-[13px] text-ink-secondary">
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 text-[14px] text-ink-secondary">
           <span>{error}</span>
           <button
             type="button"
             onClick={() => {
               void loadSettings()
             }}
-            className="rounded-full bg-primary px-4 py-1.5 text-[12px] text-white"
+            className="rounded-full bg-primary px-5 py-2 text-[13px] text-white"
           >
             重试
           </button>
         </div>
       ) : (
         <div className="flex min-h-0 flex-1">
-          <aside className="w-[188px] shrink-0 overflow-y-auto border-r border-line bg-white/60 p-2.5">
-            <nav aria-label="设置导航" className="space-y-0.5">
-              {SETTINGS_SECTIONS.map((section) => {
-                const isActive = section.id === active
-                return (
-                  <button
-                    key={section.id}
-                    type="button"
-                    aria-current={isActive ? 'page' : undefined}
-                    onClick={() => {
-                      setActive(section.id)
-                      setNotice(null)
-                      setResetNotice(null)
-                    }}
-                    className={`flex w-full items-center gap-2 rounded-[10px] px-2.5 py-2 text-left text-[12.5px] transition-colors ${
-                      isActive
-                        ? 'bg-primary-soft font-medium text-primary'
-                        : 'text-ink-secondary hover:bg-surface-2 hover:text-ink'
-                    }`}
-                  >
-                    <span className="text-[15px] leading-none">{section.icon}</span>
-                    <span className="flex-1">{section.label}</span>
-                    {!section.ready && (
-                      <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[9px] leading-none text-ink-tertiary">
-                        soon
-                      </span>
+          <aside className="w-[216px] shrink-0 overflow-y-auto border-r border-line/70 bg-white/55 px-3 py-4">
+            <nav aria-label="设置导航" className="space-y-5">
+              {GROUP_ORDER.map((group) => (
+                <div key={group}>
+                  <div className="mb-1.5 px-3 text-[11px] font-medium tracking-[0.12em] text-ink-tertiary">
+                    {SETTINGS_GROUPS[group]}
+                  </div>
+                  <div className="space-y-0.5">
+                    {SETTINGS_SECTIONS.filter((section) => section.group === group).map(
+                      (section) => {
+                        const isActive = section.id === active
+                        return (
+                          <button
+                            key={section.id}
+                            type="button"
+                            aria-current={isActive ? 'page' : undefined}
+                            onClick={() => {
+                              setActive(section.id)
+                              setNotice(null)
+                              setResetNotice(null)
+                            }}
+                            className={`flex w-full items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-left text-[14px] transition-all ${
+                              isActive
+                                ? 'bg-primary-soft font-semibold text-primary shadow-[0_4px_12px_rgba(139,108,246,0.14)]'
+                                : 'text-ink-secondary hover:bg-white hover:text-ink'
+                            }`}
+                          >
+                            <span className="text-[17px] leading-none">{section.icon}</span>
+                            <span className="flex-1">{section.label}</span>
+                          </button>
+                        )
+                      },
                     )}
-                  </button>
-                )
-              })}
+                  </div>
+                </div>
+              ))}
             </nav>
           </aside>
 
-          <main className="min-w-0 flex-1 overflow-y-auto p-5">{renderActive()}</main>
+          <main className="min-w-0 flex-1 overflow-y-auto px-7 py-6">
+            <div className="max-w-[660px]">{renderActive()}</div>
+          </main>
         </div>
       )}
     </div>

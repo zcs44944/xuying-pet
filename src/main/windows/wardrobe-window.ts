@@ -2,13 +2,14 @@ import { join } from 'node:path'
 import { BrowserWindow, shell } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { APP_NAME } from '@shared/constants'
+import { getResourcePath } from '../utils/paths'
 
 /** 换装间窗口尺寸 */
 const WARDROBE_WINDOW = {
-  width: 760,
-  height: 560,
-  minWidth: 720,
-  minHeight: 520,
+  width: 920,
+  height: 640,
+  minWidth: 860,
+  minHeight: 580,
 } as const
 
 let wardrobeWindow: BrowserWindow | null = null
@@ -41,6 +42,7 @@ export function createWardrobeWindow(): BrowserWindow {
     fullscreenable: false,
     autoHideMenuBar: true,
     title: `${APP_NAME} · 换装间`,
+    icon: getResourcePath('icon.ico'),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
