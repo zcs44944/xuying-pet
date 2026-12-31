@@ -167,6 +167,76 @@
   transform-origin: 50% 100%;
 }
 
+/* BongoCat 键盘敲击（常规节奏） */
+@keyframes pet-type {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-2px) rotate(-0.6deg);
+  }
+  75% {
+    transform: translateY(1px) rotate(0.6deg);
+  }
+}
+
+.pet-effect-type {
+  animation: pet-type 0.42s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+/* BongoCat 键盘敲击（快速连续输入） */
+@keyframes pet-type-fast {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) rotate(1deg) scale(1.015);
+  }
+}
+
+.pet-effect-type-fast {
+  animation: pet-type-fast 0.22s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+/* BongoCat 鼠标移动：轻轻左右摆动 */
+@keyframes pet-lean {
+  0%,
+  100% {
+    transform: rotate(-2.4deg) translateX(-2px);
+  }
+  50% {
+    transform: rotate(2.4deg) translateX(2px);
+  }
+}
+
+.pet-effect-lean {
+  animation: pet-lean 1.5s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+/* 休息伸展：一次性缓慢拉伸 */
+@keyframes pet-stretch {
+  0%,
+  100% {
+    transform: scaleY(1) translateY(0);
+  }
+  40% {
+    transform: scaleY(1.06) translateY(-4px);
+  }
+  60% {
+    transform: scaleY(1.05) translateY(-3px);
+  }
+}
+
+.pet-effect-stretch {
+  animation: pet-stretch 1.8s ease-in-out 1;
+  transform-origin: 50% 100%;
+}
+
 /* 拖动时的轻微晃动 */
 @keyframes pet-drag-sway {
   0%,
@@ -206,6 +276,10 @@
   .pet-effect-shake,
   .pet-effect-nod,
   .pet-effect-float,
+  .pet-effect-type,
+  .pet-effect-type-fast,
+  .pet-effect-lean,
+  .pet-effect-stretch,
   .pet-drag-sway,
   .pet-bubble {
     animation: none;

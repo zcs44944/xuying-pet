@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { AppInfo } from '@shared/types/app'
+import {
+  BONGO_HOTKEY_LABEL,
+  BONGO_SENSITIVITIES,
+  BONGO_SENSITIVITY_LABELS,
+  type BongoCatSettings,
+  type BongoCatState,
+} from '@shared/types/bongocat'
 import type { DataOverview } from '@shared/types/data'
 import {
   APPEARANCE_LIMITS,
@@ -483,6 +490,253 @@ export function ComingSoonSection({ meta }: { meta: SettingsSectionMeta }): Reac
           </p>
         </div>
       </Card>
+    </div>
+  )
+}
+
+/** 灵敏度档位说明 */
+const BONGO_SENSITIVITY_HINTS: Record<(typeof BONGO_SENSITIVITIES)[number], string> = {
+  low: '反应更淡定，快速连打才切换',
+  normal: '推荐，贴近日常打字节奏',
+  high: '很容易被敲击带起来',
+}
+
+/** BongoCat 键鼠跟随设置页：隐私确认、总开关、键盘 / 鼠标跟随、灵敏度 */
+export function BongoCatSection(): React.JSX.Element {
+  const [state, setState] = useState<BongoCatState | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    window.xuying.bongoCat
+      .getState()
+      .then((next) => {
+        if (!cancelled) {
+          setState(next)
+        }
+      })
+      .catch((loadError: unknown) => {
+        if (cancelled) {
+          return
+        }
+        console.error('[settings] 读取 BongoCat 设置失败', loadError)
+        setError('暂时读取不到 BongoCat 设置')
+      })
+    const offChanged = window.xuying.bongoCat.onChanged((next) => {
+      if (!cancelled) {
+        setState(next)
+      }
+    })
+    return () => {
+      cancelled = true
+      offChanged()
+    }
+  }, [])
+
+  const save = async (next: BongoCatSettings, okText: string): Promise<void> => {
+    if (busy) {
+      return
+    }
+    setBusy(true)
+    setNotice(null)
+    try {
+      const updated = await window.xuying.bongoCat.save(next)
+      setState(updated)
+      setConfirmOpen(false)
+      setNotice({ text: okText, ok: true })
+    } catch (saveError) {
+      console.error('[settings] 保存 BongoCat 设置失败', saveError)
+      setNotice({ text: extractErrorMessage(saveError, '保存失败，请稍后再试'), ok: false })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const settings = state?.settings ?? null
+
+  return (
+    <div>
+      <SectionHeader
+        icon="⌨️"
+        title="BongoCat"
+        description="开启后，小颖会跟着你的键盘敲击和鼠标操作做出反应；所有监听默认关闭。"
+      />
+
+      <Card title="隐私说明（必读）">
+        <ul className="space-y-1.5 text-[12px] leading-5 text-ink-secondary">
+          <li>
+            只感知「有没有输入」：主进程只统计事件类型与次数，不读取按键字符，也不保存按键历史。
+          </li>
+          <li>不记录鼠标坐标与轨迹，不保存任何输入内容。</li>
+          <li>所有判断都在本机内存里完成，不会上传任何数据、不需要联网。</li>
+          <li>
+            键盘与鼠标监听默认关闭；开启后随时可以按全局快捷键 {BONGO_HOTKEY_LABEL} 立即关闭。
+          </li>
+        </ul>
+      </Card>
+
+      {error && !state && (
+        <Card>
+          <p className="text-[12px] text-danger">{error}</p>
+        </Card>
+      )}
+
+      {settings && (
+        <>
+          <Card title="跟随开关">
+            <FieldRow
+              label="总开关"
+              hint={
+                state?.running
+                  ? `正在监听中 · 按 ${BONGO_HOTKEY_LABEL} 可随时关闭`
+                  : '已关闭，不会监听任何键鼠活动'
+              }
+            >
+              <ToggleSwitch
+                checked={settings.enabled}
+                label="BongoCat 总开关"
+                onChange={(next) => {
+                  if (next && !settings.privacyAcknowledged) {
+                    setConfirmOpen(true)
+                    return
+                  }
+                  void save(
+                    {
+                      ...settings,
+                      enabled: next,
+                      privacyAcknowledged: next ? true : settings.privacyAcknowledged,
+                    },
+                    next ? 'BongoCat 键鼠跟随已开启' : 'BongoCat 键鼠跟随已关闭',
+                  )
+                }}
+              />
+            </FieldRow>
+
+            {confirmOpen && !settings.privacyAcknowledged && (
+              <div className="mt-2 rounded-[14px] border border-primary/30 bg-primary-soft/60 p-3">
+                <p className="text-[12px] leading-5 text-ink">
+                  确认开启后，小颖会开始监听键盘与鼠标活动（只计数，不记录任何内容）；
+                  你可以随时在托盘菜单关闭，或按 {BONGO_HOTKEY_LABEL} 立即关闭。
+                </p>
+                <div className="mt-2 flex gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      void save(
+                        { ...settings, enabled: true, privacyAcknowledged: true },
+                        'BongoCat 键鼠跟随已开启',
+                      )
+                    }}
+                    className="rounded-control bg-primary px-3.5 py-1.5 text-[12px] font-medium text-white shadow-[0_6px_16px_rgba(139,108,246,0.28)] transition-transform active:scale-[0.98] disabled:opacity-50"
+                  >
+                    我已了解，开启跟随
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmOpen(false)
+                    }}
+                    className="rounded-[10px] border border-line bg-white px-3 py-1.5 text-[12px] text-ink-secondary hover:text-ink"
+                  >
+                    取消
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <FieldRow label="键盘跟随" hint="敲键盘时跟着轻轻敲击，快速连打会更起劲">
+              <ToggleSwitch
+                checked={settings.keyboard}
+                label="键盘跟随"
+                onChange={(next) => {
+                  void save(
+                    { ...settings, keyboard: next },
+                    next ? '已开启键盘跟随' : '已关闭键盘跟随',
+                  )
+                }}
+              />
+            </FieldRow>
+            <FieldRow label="鼠标跟随" hint="移动鼠标时轻轻摆动，点击鼠标时弹一下">
+              <ToggleSwitch
+                checked={settings.mouse}
+                label="鼠标跟随"
+                onChange={(next) => {
+                  void save(
+                    { ...settings, mouse: next },
+                    next ? '已开启鼠标跟随' : '已关闭鼠标跟随',
+                  )
+                }}
+              />
+            </FieldRow>
+          </Card>
+
+          <Card title="灵敏度">
+            <div className="grid grid-cols-3 gap-2">
+              {BONGO_SENSITIVITIES.map((sensitivity) => {
+                const isActive = settings.sensitivity === sensitivity
+                return (
+                  <button
+                    key={sensitivity}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => {
+                      void save(
+                        { ...settings, sensitivity },
+                        `灵敏度已调整为「${BONGO_SENSITIVITY_LABELS[sensitivity]}」`,
+                      )
+                    }}
+                    className={`rounded-[14px] border-2 px-3 py-2.5 text-left transition-all ${
+                      isActive
+                        ? 'border-primary bg-primary-soft/60'
+                        : 'border-line bg-white hover:border-primary/40'
+                    }`}
+                  >
+                    <div
+                      className={`text-[13px] font-medium ${isActive ? 'text-primary' : 'text-ink'}`}
+                    >
+                      {BONGO_SENSITIVITY_LABELS[sensitivity]}
+                    </div>
+                    <div className="mt-1 text-[10px] leading-4 text-ink-secondary">
+                      {BONGO_SENSITIVITY_HINTS[sensitivity]}
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+            <p className="mt-3 text-[11px] leading-5 text-ink-tertiary">
+              灵敏度决定多快算「快速连续输入」以及鼠标移动的反应频率；连续专注 45
+              分钟后，小颖会提醒你起来休息一下。
+            </p>
+          </Card>
+
+          <Card title="快速关闭">
+            <FieldRow
+              label="全局快捷键"
+              hint="即使桌宠窗口没有焦点也生效，按一次关闭、再按一次开启"
+            >
+              <span className="rounded-[8px] border border-line bg-surface-2 px-2.5 py-1 text-[12px] text-ink">
+                {BONGO_HOTKEY_LABEL}
+              </span>
+            </FieldRow>
+            <FieldRow
+              label="托盘菜单"
+              hint="右键系统托盘里的小颖图标，也可以勾选 / 取消「BongoCat 键鼠跟随」"
+            >
+              <span className="text-[12px] text-ink-tertiary">托盘 → BongoCat 键鼠跟随</span>
+            </FieldRow>
+          </Card>
+
+          {notice && (
+            <p className={`mt-3 text-[12px] ${notice.ok ? 'text-success' : 'text-danger'}`}>
+              {notice.text}
+            </p>
+          )}
+        </>
+      )}
     </div>
   )
 }

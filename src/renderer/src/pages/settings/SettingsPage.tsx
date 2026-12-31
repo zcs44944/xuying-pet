@@ -6,6 +6,7 @@ import {
   AboutSection,
   AppearanceSection,
   BasicSection,
+  BongoCatSection,
   CharacterSection,
   ComingSoonSection,
   DataSection,
@@ -166,6 +167,8 @@ export function SettingsPage(): React.JSX.Element {
             }}
           />
         )
+      case 'bongocat':
+        return <BongoCatSection key={activeMeta.id} />
       case 'data':
         return (
           <DataSection

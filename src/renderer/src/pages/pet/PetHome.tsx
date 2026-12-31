@@ -3,6 +3,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { EffectName } from '@shared/types/character'
 import type { PetPosition } from '@shared/types/pet-window'
 import { eventBus } from '@/core/event-bus'
+import { useBongoCat } from '@/hooks/use-bongo-cat'
 import { usePetAnimation } from '@/hooks/use-pet-animation'
 import { usePetChat } from '@/hooks/use-pet-chat'
 import { usePetStatus } from '@/hooks/use-pet-status'
@@ -24,6 +25,10 @@ const EFFECT_CLASS: Record<EffectName, string> = {
   shake: 'pet-effect-shake',
   nod: 'pet-effect-nod',
   float: 'pet-effect-float',
+  type: 'pet-effect-type',
+  'type-fast': 'pet-effect-type-fast',
+  lean: 'pet-effect-lean',
+  stretch: 'pet-effect-stretch',
   none: '',
 }
 
@@ -51,6 +56,7 @@ export function PetHome(): React.JSX.Element {
 
   usePetChat()
   usePetStatus()
+  useBongoCat()
 
   useEffect(() => {
     let disposed = false

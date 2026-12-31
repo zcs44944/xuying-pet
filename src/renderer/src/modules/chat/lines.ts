@@ -16,6 +16,7 @@ export type ChatScene =
   | 'feed:favorite'
   | 'feed:full'
   | 'feed:tease'
+  | 'bongocat:rest'
 
 /** 本地台词库：场景 -> 台词模板（支持 {owner}、{name} 等变量） */
 export const CHAT_LINES: Record<ChatScene, readonly string[]> = {
@@ -90,6 +91,12 @@ export const CHAT_LINES: Record<ChatScene, readonly string[]> = {
     '你已经连着喂我这么多次啦，是想把我喂胖吗！',
     '呀，又喂…{item}再好吃也要歇一歇呀～',
     '停停停，小肚子要抗议啦！',
+  ],
+  'bongocat:rest': [
+    '已经专注好久啦，{owner}起来伸个懒腰吧～',
+    '盯屏幕太久啦，看看远处休息一下眼睛！',
+    '工作了这么久，喝口水活动活动肩膀吧～',
+    '敲了这么久的键盘，手也累了吧？歇一会儿嘛～',
   ],
 }
 

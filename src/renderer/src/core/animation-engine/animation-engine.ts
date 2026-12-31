@@ -33,7 +33,8 @@ const DEFAULT_DURATION_MS = 2000
  * - 基态为 `idle`，其余动作按优先级争夺播放权；
  * - `once`（非循环）动作播放结束后自动回到 `idle`；
  * - 循环动作保持到被更高或同优先级动作打断 / 显式回到基态；
- * - 基态立绘取当前服装的 `image`，其余动作取动作自身帧。
+ * - 基态立绘取当前服装的 `image`，其余动作优先取动作自身帧；
+ * - 未提供帧的动作（如 BongoCat 敲击 / 鼠标跟随 / 伸展）沿用当前服装立绘并叠加程序化动效。
  */
 export class AnimationEngine {
   private readonly manifest: CharacterManifest
@@ -119,8 +120,18 @@ export class AnimationEngine {
       return true
     }
     this.costumeId = costumeId
-    if (this.current.action === BASE_ACTION) {
-      this.apply(this.buildSnapshot(BASE_ACTION, true, this.getDuration(BASE_ACTION), 0))
+    const currentAction = this.current.action
+    const currentDefinition = this.manifest.actions[currentAction]
+    const usesCostumeArt = currentAction === BASE_ACTION || !currentDefinition?.frames?.length
+    if (usesCostumeArt) {
+      this.apply(
+        this.buildSnapshot(
+          currentAction,
+          this.current.loop,
+          this.current.durationMs,
+          this.current.priority,
+        ),
+      )
     }
     return true
   }
@@ -158,6 +169,8 @@ export class AnimationEngine {
       imagePath = this.manifest.costumes[this.costumeId]?.image
     }
     imagePath ??= definition.frames?.[0]
+    // 无专属帧的动作（程序化特效类）回退到当前服装立绘
+    imagePath ??= this.manifest.costumes[this.costumeId]?.image
     if (!imagePath) {
       throw new Error(`动作 ${action} 缺少可用素材`)
     }

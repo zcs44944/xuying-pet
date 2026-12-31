@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- M11 BongoCat 键鼠跟随：主进程 `InputMonitor`（基于 uiohook-napi 预编译原生库）只统计键鼠活动并按类型节流聚合，经 IPC 仅转发 `{ type, count, at }` 脉冲，不读取 / 不保存按键内容与鼠标坐标；`BongoCatController` 负责设置持久化（默认关闭）、隐私确认（未确认不可开启）、全局快捷键 `Ctrl+Alt+B` 一键开关、托盘菜单勾选开关与状态广播；`BongoCatSettings` 支持总开关、键盘跟随、鼠标跟随、灵敏度（低 / 标准 / 高）；动画引擎支持无专属帧的动作（沿用当前服装立绘 + 程序化特效），新增 `keyboard` / `keyboard_fast` / `mouse_move` / `mouse_click` / `stretch` 动作与 `type` / `type-fast` / `lean` / `stretch` 特效，停止输入约 0.9 秒回到待机，连续专注 45 分钟提醒休息；配置导出 / 导入包含 BongoCat 设置；配置中心「BongoCat」页真实可用（隐私说明、开关、灵敏度、快速关闭）；新增 27 个单元测试（累计 157 个）。
+
 ## [0.1.0] - 2026-12-31
 
 ### Added

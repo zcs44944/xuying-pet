@@ -4,12 +4,14 @@
   "name": "小颖",
   "version": "1.0.0",
   "author": "zcs44944",
-  "description": "小颖桌宠默认角色：4 套服装、14 个动作（单帧立绘 + 程序化动效）",
+  "description": "小颖桌宠默认角色：4 套服装、14 个立绘动作 + 5 个程序化特效动作（BongoCat 键鼠跟随 / 休息伸展，沿用当前服装立绘）",
   "preview": "preview.png",
   "defaultCostume": "daily",
   "actions": {
     "idle": {
-      "frames": ["actions/idle/001.png"],
+      "frames": [
+        "actions/idle/001.png"
+      ],
       "fps": 1,
       "loop": true,
       "priority": 0,
@@ -17,7 +19,9 @@
       "durationMs": 3200
     },
     "sit": {
-      "frames": ["actions/sit/001.png"],
+      "frames": [
+        "actions/sit/001.png"
+      ],
       "fps": 1,
       "loop": true,
       "priority": 1,
@@ -25,7 +29,9 @@
       "durationMs": 3600
     },
     "peek": {
-      "frames": ["actions/peek/001.png"],
+      "frames": [
+        "actions/peek/001.png"
+      ],
       "fps": 1,
       "loop": true,
       "priority": 2,
@@ -33,7 +39,9 @@
       "durationMs": 2400
     },
     "sad": {
-      "frames": ["actions/sad/001.png"],
+      "frames": [
+        "actions/sad/001.png"
+      ],
       "fps": 1,
       "loop": true,
       "priority": 2,
@@ -41,7 +49,9 @@
       "durationMs": 4200
     },
     "wave": {
-      "frames": ["actions/wave/001.png"],
+      "frames": [
+        "actions/wave/001.png"
+      ],
       "fps": 1,
       "loop": true,
       "priority": 3,
@@ -49,7 +59,9 @@
       "durationMs": 1800
     },
     "happy": {
-      "frames": ["actions/happy/001.png"],
+      "frames": [
+        "actions/happy/001.png"
+      ],
       "fps": 1,
       "loop": true,
       "priority": 3,
@@ -57,7 +69,9 @@
       "durationMs": 900
     },
     "music": {
-      "frames": ["actions/music/001.png"],
+      "frames": [
+        "actions/music/001.png"
+      ],
       "fps": 1,
       "loop": true,
       "priority": 4,
@@ -65,7 +79,9 @@
       "durationMs": 1400
     },
     "gift": {
-      "frames": ["actions/gift/001.png"],
+      "frames": [
+        "actions/gift/001.png"
+      ],
       "fps": 1,
       "loop": true,
       "priority": 4,
@@ -73,7 +89,9 @@
       "durationMs": 1200
     },
     "hug": {
-      "frames": ["actions/hug/001.png"],
+      "frames": [
+        "actions/hug/001.png"
+      ],
       "fps": 1,
       "loop": true,
       "priority": 4,
@@ -81,7 +99,9 @@
       "durationMs": 3200
     },
     "angry": {
-      "frames": ["actions/angry/001.png"],
+      "frames": [
+        "actions/angry/001.png"
+      ],
       "fps": 1,
       "loop": true,
       "priority": 4,
@@ -89,7 +109,9 @@
       "durationMs": 600
     },
     "sleep": {
-      "frames": ["actions/sleep/001.png"],
+      "frames": [
+        "actions/sleep/001.png"
+      ],
       "fps": 1,
       "loop": true,
       "priority": 5,
@@ -97,7 +119,9 @@
       "durationMs": 4200
     },
     "eat": {
-      "frames": ["actions/eat/001.png"],
+      "frames": [
+        "actions/eat/001.png"
+      ],
       "fps": 1,
       "loop": true,
       "priority": 6,
@@ -105,7 +129,9 @@
       "durationMs": 1200
     },
     "drink": {
-      "frames": ["actions/drink/001.png"],
+      "frames": [
+        "actions/drink/001.png"
+      ],
       "fps": 1,
       "loop": true,
       "priority": 6,
@@ -113,12 +139,44 @@
       "durationMs": 1200
     },
     "surprised": {
-      "frames": ["actions/surprised/001.png"],
+      "frames": [
+        "actions/surprised/001.png"
+      ],
       "fps": 1,
       "loop": true,
       "priority": 6,
       "effect": "bounce",
       "durationMs": 700
+    },
+    "keyboard": {
+      "loop": true,
+      "priority": 8,
+      "effect": "type",
+      "durationMs": 220
+    },
+    "keyboard_fast": {
+      "loop": true,
+      "priority": 8,
+      "effect": "type-fast",
+      "durationMs": 140
+    },
+    "mouse_move": {
+      "loop": true,
+      "priority": 7,
+      "effect": "lean",
+      "durationMs": 1500
+    },
+    "mouse_click": {
+      "loop": true,
+      "priority": 8,
+      "effect": "bounce",
+      "durationMs": 450
+    },
+    "stretch": {
+      "loop": true,
+      "priority": 7,
+      "effect": "stretch",
+      "durationMs": 2400
     }
   },
   "costumes": {
