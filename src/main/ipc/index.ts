@@ -20,17 +20,25 @@ import {
   externalUrlSchema,
   feedRequestSchema,
   movePetWindowSchema,
+  bongoCatSettingsSchema,
   petTuningSchema,
   restoreBackupSchema,
   trayStateSchema,
 } from '@shared/schemas'
 import type { AppInfo } from '@shared/types/app'
+import type { BongoCatState } from '@shared/types/bongocat'
 import type { WardrobeSnapshot } from '@shared/types/costume'
 import type { DataOverview, ExportConfigResult, ImportConfigResult } from '@shared/types/data'
 import type { FeedOutcome, PetSnapshot } from '@shared/types/pet'
 import type { PetPosition, PetWindowState } from '@shared/types/pet-window'
 import type { SettingsSnapshot } from '@shared/types/settings'
-import { getCostumeService, getDataService, getPetService, getSettingsService } from '../services'
+import {
+  getBongoCatController,
+  getCostumeService,
+  getDataService,
+  getPetService,
+  getSettingsService,
+} from '../services'
 import { readPetWindowState } from '../services/window-state'
 import { refreshTrayMenu, setTrayState } from '../tray'
 import {
@@ -65,6 +73,8 @@ function applySettingsEffects(): void {
   sendToPetWindow(IPC_CHANNELS.costumeChanged, {
     costumeId: getCostumeService().getWardrobe().currentCostumeId,
   })
+  // 导入配置 / 恢复备份可能改变了 BongoCat 设置：重新应用监听与快捷键
+  getBongoCatController().syncFromSettings()
 }
 
 /** 当前导入导出对话框的父窗口（设置窗口优先，其次桌宠窗口） */
@@ -320,5 +330,17 @@ export function registerIpcHandlers(): void {
     const outcome = getDataService().importConfig(raw)
     applySettingsEffects()
     return { canceled: false, filePath, summary: outcome.summary }
+  })
+
+  ipcMain.handle(IPC_CHANNELS.bongoCatGet, (): BongoCatState => {
+    return getBongoCatController().getState()
+  })
+
+  ipcMain.handle(IPC_CHANNELS.bongoCatSave, (_event, payload: unknown): BongoCatState => {
+    const parsed = bongoCatSettingsSchema.safeParse(payload)
+    if (!parsed.success) {
+      throw new Error('无效的 BongoCat 设置')
+    }
+    return getBongoCatController().save(parsed.data)
   })
 }

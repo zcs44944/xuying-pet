@@ -175,6 +175,7 @@ export class DataService {
           .filter((costume) => costume.favorite)
           .map((costume) => costume.id),
       },
+      bongoCat: this.settingsService.getBongoCat(),
     }
   }
 
@@ -195,6 +196,10 @@ export class DataService {
     this.settingsService.saveBasic(settings.basic)
     this.settingsService.saveAppearance(settings.appearance)
     this.settingsService.savePetTuning(settings.petTuning)
+    if (parsed.data.bongoCat) {
+      // 仅持久化；运行时（监听 / 快捷键）由 BongoCatController.syncFromSettings 重新应用
+      this.settingsService.saveBongoCat(parsed.data.bongoCat)
+    }
 
     const costumesRepo = new PetCostumesRepository(this.db)
     const allCostumes = costumesRepo.list()
@@ -215,8 +220,9 @@ export class DataService {
     }
 
     const favoriteCount = allCostumes.filter((costume) => favoriteIds.has(costume.id)).length
+    const bongoNote = parsed.data.bongoCat ? '、BongoCat 设置' : ''
     return {
-      summary: `配置导入成功：名称 / 称呼、外观、心情喂养参数、${favoriteCount} 套收藏服装，${costumeSummary}`,
+      summary: `配置导入成功：名称 / 称呼、外观、心情喂养参数${bongoNote}、${favoriteCount} 套收藏服装，${costumeSummary}`,
       settings: this.settingsService.getSnapshot(),
     }
   }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_BONGO_CAT_SETTINGS } from '@shared/types/bongocat'
 import { APPEARANCE_LIMITS, DEFAULT_APPEARANCE, DEFAULT_PET_TUNING } from '@shared/types/settings'
 import { AppDatabase } from '../../src/main/services/database/database'
 import { PetProfileRepository } from '../../src/main/services/database/repositories/pet-profile.repository'
@@ -69,6 +70,38 @@ describe('SettingsService', () => {
 
     db.run(`UPDATE user_settings SET value = 'not-json' WHERE key = 'pet-tuning'`)
     expect(service.getPetTuning()).toEqual(DEFAULT_PET_TUNING)
+    db.close()
+  })
+
+  it('BongoCat 设置默认关闭且不记录隐私确认，保存后可重新读取', async () => {
+    const db = await AppDatabase.openInMemory()
+    const service = new SettingsService(db, { clock: () => TIME })
+    expect(service.getBongoCat()).toEqual(DEFAULT_BONGO_CAT_SETTINGS)
+    expect(service.getBongoCat().enabled).toBe(false)
+
+    service.saveBongoCat({
+      enabled: true,
+      keyboard: false,
+      mouse: true,
+      sensitivity: 'high',
+      privacyAcknowledged: true,
+    })
+    expect(new SettingsService(db).getBongoCat()).toEqual({
+      enabled: true,
+      keyboard: false,
+      mouse: true,
+      sensitivity: 'high',
+      privacyAcknowledged: true,
+    })
+
+    db.run(`UPDATE user_settings SET value = '{"sensitivity":"turbo"}' WHERE key = 'bongocat'`)
+    expect(service.getBongoCat()).toEqual({
+      enabled: false,
+      keyboard: true,
+      mouse: true,
+      sensitivity: 'normal',
+      privacyAcknowledged: false,
+    })
     db.close()
   })
 })

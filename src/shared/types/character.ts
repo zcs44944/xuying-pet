@@ -14,18 +14,35 @@ export const ACTION_NAMES = [
   'eat',
   'drink',
   'surprised',
+  'keyboard',
+  'keyboard_fast',
+  'mouse_move',
+  'mouse_click',
+  'stretch',
 ] as const
 
 export type ActionName = (typeof ACTION_NAMES)[number]
 
 /** 程序化动效名（单帧立绘叠加的 CSS 动效） */
-export const EFFECT_NAMES = ['breathe', 'bounce', 'sway', 'shake', 'nod', 'float', 'none'] as const
+export const EFFECT_NAMES = [
+  'breathe',
+  'bounce',
+  'sway',
+  'shake',
+  'nod',
+  'float',
+  'type',
+  'type-fast',
+  'lean',
+  'stretch',
+  'none',
+] as const
 
 export type EffectName = (typeof EFFECT_NAMES)[number]
 
 /** 单个动作的播放定义 */
 export interface ActionDefinition {
-  /** 序列帧相对路径（相对角色目录）；缺省表示纯程序化动效 */
+  /** 序列帧相对路径（相对角色目录）；缺省时沿用当前服装立绘并叠加程序化动效 */
   frames?: string[]
   /** 帧率，默认 8 */
   fps?: number

@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type { CostumeChangedPayload, XuyingApi } from '@shared/ipc/api'
 import { IPC_CHANNELS } from '@shared/ipc/channels'
 import type { AppInfo } from '@shared/types/app'
+import type { BongoCatSettings, BongoCatState, InputActivityPayload } from '@shared/types/bongocat'
 import type { WardrobeSnapshot } from '@shared/types/costume'
 import type { DataOverview, ExportConfigResult, ImportConfigResult } from '@shared/types/data'
 import type { FeedOutcome, PetSnapshot } from '@shared/types/pet'
@@ -98,6 +99,29 @@ const api: XuyingApi = {
       ipcRenderer.invoke(IPC_CHANNELS.dataExportConfig) as Promise<ExportConfigResult>,
     importConfig: () =>
       ipcRenderer.invoke(IPC_CHANNELS.dataImportConfig) as Promise<ImportConfigResult>,
+  },
+  bongoCat: {
+    getState: () => ipcRenderer.invoke(IPC_CHANNELS.bongoCatGet) as Promise<BongoCatState>,
+    save: (value: BongoCatSettings) =>
+      ipcRenderer.invoke(IPC_CHANNELS.bongoCatSave, value) as Promise<BongoCatState>,
+    onChanged: (listener) => {
+      const handler = (_event: IpcRendererEvent, state: BongoCatState): void => {
+        listener(state)
+      }
+      ipcRenderer.on(IPC_CHANNELS.bongoCatChanged, handler)
+      return () => {
+        ipcRenderer.off(IPC_CHANNELS.bongoCatChanged, handler)
+      }
+    },
+    onActivity: (listener) => {
+      const handler = (_event: IpcRendererEvent, payload: InputActivityPayload): void => {
+        listener(payload)
+      }
+      ipcRenderer.on(IPC_CHANNELS.inputActivity, handler)
+      return () => {
+        ipcRenderer.off(IPC_CHANNELS.inputActivity, handler)
+      }
+    },
   },
   openExternal: (url) => ipcRenderer.invoke(IPC_CHANNELS.appOpenExternal, url) as Promise<void>,
 }

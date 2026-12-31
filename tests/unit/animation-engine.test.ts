@@ -44,6 +44,12 @@ const manifest: CharacterManifest = {
       effect: 'bounce',
       durationMs: 700,
     },
+    keyboard: {
+      loop: true,
+      priority: 8,
+      effect: 'type',
+      durationMs: 220,
+    },
   },
   costumes: {
     daily: { name: '日常', image: 'costumes/daily/001.png' },
@@ -149,5 +155,21 @@ describe('AnimationEngine', () => {
     engine.dispose()
     vi.advanceTimersByTime(5000)
     expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('无专属帧的动作沿用当前服装立绘并叠加程序化特效', () => {
+    expect(engine.request({ action: 'keyboard', loop: true, priority: 8 })).toBe(true)
+    const snapshot = engine.getSnapshot()
+    expect(snapshot.action).toBe('keyboard')
+    expect(snapshot.effect).toBe('type')
+    expect(snapshot.loop).toBe(true)
+    expect(snapshot.imageUrl).toBe('asset://costumes/daily/001.png')
+  })
+
+  it('无帧动作播放期间换装会立即刷新立绘', () => {
+    expect(engine.request({ action: 'keyboard', loop: true, priority: 8 })).toBe(true)
+    expect(engine.setCostume('maid')).toBe(true)
+    expect(engine.getSnapshot().action).toBe('keyboard')
+    expect(engine.getSnapshot().imageUrl).toBe('asset://costumes/maid/001.png')
   })
 })

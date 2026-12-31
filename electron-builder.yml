@@ -15,6 +15,7 @@ files:
 # （Electron 会自动把 asar 内对应路径重定向到 app.asar.unpacked）
 asarUnpack:
   - node_modules/sql.js/**
+  - node_modules/uiohook-napi/**
 
 extraResources:
   - from: resources

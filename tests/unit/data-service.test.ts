@@ -69,6 +69,13 @@ describe('DataService 配置导出', () => {
     settings.savePetTuning({ decaySpeed: 'fast', fullnessLimit: 85 })
     costumes.equip('maid')
     costumes.toggleFavorite('sporty')
+    settings.saveBongoCat({
+      enabled: true,
+      keyboard: false,
+      mouse: true,
+      sensitivity: 'high',
+      privacyAcknowledged: true,
+    })
 
     const payload = data.buildConfigExport()
     expect(payload.app).toBe('xuying-pet')
@@ -82,6 +89,13 @@ describe('DataService 配置导出', () => {
     expect(payload.settings.appearance).toEqual({ scale: 1.2, opacity: 0.8 })
     expect(payload.settings.petTuning).toEqual({ decaySpeed: 'fast', fullnessLimit: 85 })
     expect(payload.costumes).toEqual({ currentCostumeId: 'maid', favorites: ['sporty'] })
+    expect(payload.bongoCat).toEqual({
+      enabled: true,
+      keyboard: false,
+      mouse: true,
+      sensitivity: 'high',
+      privacyAcknowledged: true,
+    })
     expect(payload).not.toHaveProperty('status')
     db.close()
   })
@@ -95,6 +109,13 @@ describe('DataService 配置导入', () => {
     source.settings.savePetTuning({ decaySpeed: 'slow', fullnessLimit: 82 })
     source.costumes.equip('floral')
     source.costumes.toggleFavorite('sporty')
+    source.settings.saveBongoCat({
+      enabled: false,
+      keyboard: true,
+      mouse: false,
+      sensitivity: 'low',
+      privacyAcknowledged: true,
+    })
     const payload = source.data.buildConfigExport()
     source.db.close()
 
@@ -110,6 +131,13 @@ describe('DataService 配置导入', () => {
     expect(outcome.settings.appearance).toEqual({ scale: 1.2, opacity: 0.8 })
     expect(outcome.settings.petTuning).toEqual({ decaySpeed: 'slow', fullnessLimit: 82 })
     expect(outcome.summary).toContain('配置导入成功')
+    expect(target.settings.getBongoCat()).toEqual({
+      enabled: false,
+      keyboard: true,
+      mouse: false,
+      sensitivity: 'low',
+      privacyAcknowledged: true,
+    })
 
     const wardrobe = target.costumes.getWardrobe()
     expect(wardrobe.currentCostumeId).toBe('floral')

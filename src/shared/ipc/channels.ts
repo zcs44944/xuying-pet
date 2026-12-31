@@ -69,6 +69,15 @@ export const IPC_CHANNELS = {
   dataExportConfig: 'data:export-config',
   /** 导入配置 JSON（弹出打开对话框） */
   dataImportConfig: 'data:import-config',
+
+  /** 读取 BongoCat 设置与运行状态 */
+  bongoCatGet: 'bongocat:get',
+  /** 保存 BongoCat 设置 */
+  bongoCatSave: 'bongocat:save',
+  /** 主进程 -> 渲染进程：BongoCat 设置 / 运行状态变更 */
+  bongoCatChanged: 'bongocat:changed',
+  /** 主进程 -> 渲染进程：键鼠活动脉冲（仅类型 / 次数 / 时间） */
+  inputActivity: 'input:activity',
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]

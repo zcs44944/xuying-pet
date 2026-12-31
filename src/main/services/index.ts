@@ -1,7 +1,13 @@
 import { dirname, join } from 'node:path'
+import { globalShortcut } from 'electron'
+import { IPC_CHANNELS } from '@shared/ipc/channels'
+import { refreshTrayMenu } from '../tray'
+import { sendToPetWindow } from '../windows/pet-window'
+import { BongoCatController } from './bongocat-controller'
 import { CostumeService } from './costume-service'
 import { AppDatabase } from './database/database'
 import { DataService } from './data-service'
+import { InputMonitor } from './input-monitor'
 import { PetService } from './pet-service'
 import { SettingsService } from './settings-service'
 
@@ -10,9 +16,10 @@ let petService: PetService | null = null
 let costumeService: CostumeService | null = null
 let settingsService: SettingsService | null = null
 let dataService: DataService | null = null
+let bongoCatController: BongoCatController | null = null
 
 /**
- * 初始化主进程服务（打开数据库、创建配置 / 状态 / 服装 / 数据服务）。
+ * 初始化主进程服务（打开数据库、创建配置 / 状态 / 服装 / 数据 / BongoCat 服务）。
  * 在 app ready 后、注册 IPC 之前调用。
  */
 export async function initServices(dbPath: string): Promise<void> {
@@ -28,6 +35,29 @@ export async function initServices(dbPath: string): Promise<void> {
   dataService = data
   // 最近 24 小时没有备份时自动备份一次（最多保留 7 份）
   data.autoBackupIfNeeded()
+
+  // BongoCat：输入活动只以 { type, count, at } 转发给桌宠窗口；设置变化同步到桌宠窗口与托盘
+  const monitor = new InputMonitor({
+    emit: (payload) => {
+      sendToPetWindow(IPC_CHANNELS.inputActivity, payload)
+    },
+  })
+  const controller = new BongoCatController({
+    settings,
+    monitor,
+    hotkey: {
+      register: (accelerator, handler) => globalShortcut.register(accelerator, handler),
+      unregister: (accelerator) => {
+        globalShortcut.unregister(accelerator)
+      },
+    },
+    broadcast: (state) => {
+      sendToPetWindow(IPC_CHANNELS.bongoCatChanged, state)
+      refreshTrayMenu()
+    },
+  })
+  bongoCatController = controller
+  controller.init()
 }
 
 /** 获取已初始化的桌宠状态服务 */
@@ -62,8 +92,18 @@ export function getDataService(): DataService {
   return dataService
 }
 
-/** 落盘并关闭数据库（应用退出前调用） */
+/** 获取已初始化的 BongoCat 控制器 */
+export function getBongoCatController(): BongoCatController {
+  if (!bongoCatController) {
+    throw new Error('BongoCatController 尚未初始化')
+  }
+  return bongoCatController
+}
+
+/** 释放资源并落盘关闭数据库（应用退出前调用） */
 export function closeServices(): void {
+  bongoCatController?.dispose()
+  bongoCatController = null
   database?.close()
   database = null
   petService = null

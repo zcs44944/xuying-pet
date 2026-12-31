@@ -1,4 +1,9 @@
 import {
+  BONGO_SENSITIVITIES,
+  DEFAULT_BONGO_CAT_SETTINGS,
+  type BongoCatSettings,
+} from '@shared/types/bongocat'
+import {
   APPEARANCE_LIMITS,
   DECAY_SPEEDS,
   DEFAULT_APPEARANCE,
@@ -120,6 +125,26 @@ export class SettingsService {
   savePetTuning(input: PetTuningSettings): SettingsSnapshot {
     this.writeJson('pet-tuning', input, this.clock())
     return this.getSnapshot()
+  }
+
+  /** 读取 BongoCat 设置（未保存过时为默认值：默认关闭、键盘与鼠标跟随开启） */
+  getBongoCat(): BongoCatSettings {
+    const stored = this.readJson<Partial<BongoCatSettings>>('bongocat', {})
+    const sensitivity =
+      BONGO_SENSITIVITIES.find((item) => item === stored.sensitivity) ??
+      DEFAULT_BONGO_CAT_SETTINGS.sensitivity
+    return {
+      enabled: stored.enabled === true,
+      keyboard: stored.keyboard !== false,
+      mouse: stored.mouse !== false,
+      sensitivity,
+      privacyAcknowledged: stored.privacyAcknowledged === true,
+    }
+  }
+
+  /** 保存 BongoCat 设置（越权开启的校验由调用方 / 控制器负责） */
+  saveBongoCat(input: BongoCatSettings): void {
+    this.writeJson('bongocat', input, this.clock())
   }
 
   private readJson<T>(key: string, fallback: T): T {

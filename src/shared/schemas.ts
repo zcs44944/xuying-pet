@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { FEED_ITEM_IDS } from './data/feed-items'
+import { BONGO_SENSITIVITIES } from './types/bongocat'
 import { CONFIG_SCHEMA_VERSION } from './types/data'
 import { EFFECT_NAMES } from './types/character'
 import { APPEARANCE_LIMITS, DECAY_SPEEDS, FULLNESS_LIMIT_RANGE } from './types/settings'
@@ -91,6 +92,15 @@ export const petTuningSchema = z.object({
   fullnessLimit: z.number().int().min(FULLNESS_LIMIT_RANGE.min).max(FULLNESS_LIMIT_RANGE.max),
 })
 
+/** BongoCat 键鼠跟随设置 */
+export const bongoCatSettingsSchema = z.object({
+  enabled: z.boolean(),
+  keyboard: z.boolean(),
+  mouse: z.boolean(),
+  sensitivity: z.enum(BONGO_SENSITIVITIES),
+  privacyAcknowledged: z.boolean(),
+})
+
 /** 外部链接（仅允许打开项目 GitHub 地址） */
 export const externalUrlSchema = z
   .string()
@@ -111,6 +121,8 @@ export const configExportSchema = z.object({
     currentCostumeId: z.string().min(1).max(32),
     favorites: z.array(z.string().min(1).max(32)).max(64),
   }),
+  // 旧版导出文件可能不包含该字段
+  bongoCat: bongoCatSettingsSchema.optional(),
 })
 
 /** 恢复备份请求（仅允许备份文件名，禁止路径分隔符） */

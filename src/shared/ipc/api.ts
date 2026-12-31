@@ -1,5 +1,6 @@
 import type { FeedItemId } from '../data/feed-items'
 import type { AppInfo } from '../types/app'
+import type { BongoCatSettings, BongoCatState, InputActivityPayload } from '../types/bongocat'
 import type { WardrobeSnapshot } from '../types/costume'
 import type { DataOverview, ExportConfigResult, ImportConfigResult } from '../types/data'
 import type { FeedOutcome, PetSnapshot } from '../types/pet'
@@ -107,6 +108,18 @@ export interface XuyingApi {
     exportConfig: () => Promise<ExportConfigResult>
     /** 弹出打开对话框导入配置 JSON */
     importConfig: () => Promise<ImportConfigResult>
+  }
+
+  /** BongoCat 键鼠跟随（默认关闭；只感知"有没有输入"，不记录任何按键内容） */
+  bongoCat: {
+    /** 读取设置与运行状态 */
+    getState: () => Promise<BongoCatState>
+    /** 保存设置（开启前需 privacyAcknowledged=true），返回最新状态 */
+    save: (value: BongoCatSettings) => Promise<BongoCatState>
+    /** 订阅设置 / 运行状态变更，返回取消订阅函数 */
+    onChanged: (listener: (state: BongoCatState) => void) => () => void
+    /** 订阅键鼠活动脉冲（只含类型 / 次数 / 时间），返回取消订阅函数 */
+    onActivity: (listener: (payload: InputActivityPayload) => void) => () => void
   }
 
   /** 用系统浏览器打开外部链接（仅允许项目 GitHub 地址） */

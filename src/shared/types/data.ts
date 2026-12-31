@@ -1,3 +1,4 @@
+import type { BongoCatSettings } from './bongocat'
 import type { SettingsSnapshot } from './settings'
 
 /** 导出配置文件格式版本 */
@@ -20,6 +21,8 @@ export interface ConfigExportPayload {
   exportedAt: number
   settings: SettingsSnapshot
   costumes: ConfigExportCostumes
+  /** BongoCat 键鼠跟随设置（旧版导出文件可能不包含） */
+  bongoCat?: BongoCatSettings
 }
 
 /** 备份文件信息 */

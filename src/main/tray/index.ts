@@ -1,5 +1,6 @@
 import { app, Menu, Tray, nativeImage } from 'electron'
 import type { TrayState } from '@shared/types/tray'
+import { getBongoCatController } from '../services'
 import { readPetWindowState } from '../services/window-state'
 import { getResourcePath } from '../utils/paths'
 import { hidePetWindow, setPetAlwaysOnTop, showPetWindow } from '../windows/pet-window'
@@ -67,6 +68,26 @@ export function refreshTrayMenu(): void {
       checked: alwaysOnTop,
       click: (item) => {
         setPetAlwaysOnTop(item.checked)
+        refreshTrayMenu()
+      },
+    },
+    {
+      label: 'BongoCat 键鼠跟随',
+      type: 'checkbox',
+      checked: getBongoCatController().getState().settings.enabled,
+      click: (item) => {
+        const controller = getBongoCatController()
+        // 未确认隐私说明时不能直接开启：打开配置中心让用户先阅读说明
+        if (item.checked && !controller.getState().settings.privacyAcknowledged) {
+          showSettingsWindow()
+          refreshTrayMenu()
+          return
+        }
+        try {
+          controller.setEnabled(item.checked)
+        } catch (error) {
+          console.error('[tray] 切换 BongoCat 失败', error)
+        }
         refreshTrayMenu()
       },
     },
