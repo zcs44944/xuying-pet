@@ -66,7 +66,7 @@ describe('DataService 配置导出', () => {
     const { db, settings, costumes, data } = await createHarness()
     settings.saveBasic({ petName: '小颖酱', ownerName: '宝宝', autoLaunch: true })
     settings.saveAppearance({ scale: 1.2, opacity: 0.8 })
-    settings.savePetTuning({ decaySpeed: 'fast', fullnessLimit: 85 })
+    settings.savePetTuning({ decaySpeed: 'fast', fullnessLimit: 85, teaseLevel: 'normal' })
     costumes.equip('maid')
     costumes.toggleFavorite('sporty')
     settings.saveBongoCat({
@@ -87,7 +87,11 @@ describe('DataService 配置导出', () => {
       autoLaunch: true,
     })
     expect(payload.settings.appearance).toEqual({ scale: 1.2, opacity: 0.8 })
-    expect(payload.settings.petTuning).toEqual({ decaySpeed: 'fast', fullnessLimit: 85 })
+    expect(payload.settings.petTuning).toEqual({
+      decaySpeed: 'fast',
+      fullnessLimit: 85,
+      teaseLevel: 'normal',
+    })
     expect(payload.costumes).toEqual({ currentCostumeId: 'maid', favorites: ['sporty'] })
     expect(payload.bongoCat).toEqual({
       enabled: true,
@@ -106,7 +110,7 @@ describe('DataService 配置导入', () => {
     const source = await createHarness()
     source.settings.saveBasic({ petName: '小颖酱', ownerName: '宝宝', autoLaunch: true })
     source.settings.saveAppearance({ scale: 1.2, opacity: 0.8 })
-    source.settings.savePetTuning({ decaySpeed: 'slow', fullnessLimit: 82 })
+    source.settings.savePetTuning({ decaySpeed: 'slow', fullnessLimit: 82, teaseLevel: 'normal' })
     source.costumes.equip('floral')
     source.costumes.toggleFavorite('sporty')
     source.settings.saveBongoCat({
@@ -129,7 +133,11 @@ describe('DataService 配置导入', () => {
       autoLaunch: true,
     })
     expect(outcome.settings.appearance).toEqual({ scale: 1.2, opacity: 0.8 })
-    expect(outcome.settings.petTuning).toEqual({ decaySpeed: 'slow', fullnessLimit: 82 })
+    expect(outcome.settings.petTuning).toEqual({
+      decaySpeed: 'slow',
+      fullnessLimit: 82,
+      teaseLevel: 'normal',
+    })
     expect(outcome.summary).toContain('配置导入成功')
     expect(target.settings.getBongoCat()).toEqual({
       enabled: false,
@@ -156,7 +164,7 @@ describe('DataService 配置导入', () => {
       settings: {
         basic: { petName: '小颖', ownerName: '主人', autoLaunch: false },
         appearance: { scale: 1, opacity: 1 },
-        petTuning: { decaySpeed: 'normal', fullnessLimit: 90 },
+        petTuning: { decaySpeed: 'normal', fullnessLimit: 90, teaseLevel: 'normal' },
       },
       costumes: { currentCostumeId: 'not-exists', favorites: ['ghost'] },
     }

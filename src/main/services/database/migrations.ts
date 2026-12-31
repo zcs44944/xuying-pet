@@ -89,4 +89,43 @@ export const MIGRATIONS: readonly Migration[] = [
         ('sporty', '运动',   'season', 'summer', 1, 0, 0, 3)`,
     ],
   },
+  {
+    version: 3,
+    statements: [
+      // 天气缓存（单行）
+      `CREATE TABLE IF NOT EXISTS weather_cache (
+        id         INTEGER PRIMARY KEY CHECK (id = 1),
+        location   TEXT    NOT NULL DEFAULT '',
+        payload    TEXT    NOT NULL DEFAULT '{}',
+        fetched_at INTEGER NOT NULL DEFAULT 0
+      )`,
+      // 生日与纪念日
+      `CREATE TABLE IF NOT EXISTS birthdays (
+        id            TEXT    PRIMARY KEY,
+        who           TEXT    NOT NULL CHECK (who IN ('pet', 'owner', 'custom')),
+        title         TEXT    NOT NULL,
+        date          TEXT    NOT NULL,
+        repeat_yearly INTEGER NOT NULL DEFAULT 1,
+        remind_days   INTEGER NOT NULL DEFAULT 1,
+        enabled       INTEGER NOT NULL DEFAULT 1
+      )`,
+      // 节日 / 节气自定义文案（空记录表示使用默认文案）
+      `CREATE TABLE IF NOT EXISTS festival_copy (
+        festival_id TEXT    PRIMARY KEY,
+        copy_text   TEXT    NOT NULL,
+        updated_at  INTEGER NOT NULL DEFAULT 0
+      )`,
+      // 自定义日程提醒（kind = 'daily'）
+      `CREATE TABLE IF NOT EXISTS reminders (
+        id           TEXT    PRIMARY KEY,
+        kind         TEXT    NOT NULL DEFAULT 'daily',
+        title        TEXT    NOT NULL,
+        time_of_day  TEXT    NOT NULL,
+        interval_min INTEGER,
+        days_of_week TEXT,
+        enabled      INTEGER NOT NULL DEFAULT 1,
+        created_at   INTEGER NOT NULL DEFAULT 0
+      )`,
+    ],
+  },
 ]

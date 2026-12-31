@@ -28,7 +28,7 @@ afterEach(() => {
 describe('AppDatabase 迁移', () => {
   it('迁移到最新版本并写入默认行', async () => {
     const db = await AppDatabase.openInMemory()
-    expect(db.userVersion).toBe(2)
+    expect(db.userVersion).toBe(3)
 
     const profile = new PetProfileRepository(db).get()
     expect(profile.id).toBe('xuying')
@@ -49,7 +49,7 @@ describe('AppDatabase 迁移', () => {
     const first = await AppDatabase.open(dbPath)
     first.close()
     const second = await AppDatabase.open(dbPath)
-    expect(second.userVersion).toBe(2)
+    expect(second.userVersion).toBe(3)
     expect(new PetProfileRepository(second).get().name).toBe('小颖')
     second.close()
   })

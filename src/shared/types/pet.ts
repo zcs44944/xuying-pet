@@ -1,3 +1,5 @@
+import type { TeaseLevel } from './settings'
+
 /** 心情区间（由低到高） */
 export const MOOD_LEVELS = ['angry', 'wronged', 'normal', 'content', 'happy'] as const
 
@@ -80,10 +82,13 @@ export interface PetSnapshot {
   profile: PetProfile
   status: PetStatus
   moodLevel: MoodLevel
+  /** 当前吐槽强度（来自心情养成设置） */
+  teaseLevel: TeaseLevel
 }
 
 /** 恢复心情的互动来源记录 */
 export const PET_EVENT_TYPES = {
+  randomEventCompleted: 'random-event:completed',
   dailyBonus: 'daily:bonus',
   interacted: 'pet:interacted',
   feeding: 'feeding',

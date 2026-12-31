@@ -1,5 +1,7 @@
 import type { FeedItemId } from '../data/feed-items'
+import type { RandomEventActivity } from '../domain/random-events'
 import type { AppInfo } from '../types/app'
+import type { BirthdayRecord, FestivalOccurrence, UpcomingCelebration } from '../types/calendar'
 import type { BongoCatSettings, BongoCatState, InputActivityPayload } from '../types/bongocat'
 import type { WardrobeSnapshot } from '../types/costume'
 import type { DataOverview, ExportConfigResult, ImportConfigResult } from '../types/data'
@@ -11,7 +13,14 @@ import type {
   PetTuningSettings,
   SettingsSnapshot,
 } from '../types/settings'
+import type {
+  CustomReminder,
+  ReminderMessage,
+  ReminderSettings,
+  ReminderState,
+} from '../types/reminder'
 import type { TrayState } from '../types/tray'
+import type { WeatherSettings, WeatherState } from '../types/weather'
 
 /** 服装变更广播载荷 */
 export interface CostumeChangedPayload {
@@ -120,6 +129,54 @@ export interface XuyingApi {
     onChanged: (listener: (state: BongoCatState) => void) => () => void
     /** 订阅键鼠活动脉冲（只含类型 / 次数 / 时间），返回取消订阅函数 */
     onActivity: (listener: (payload: InputActivityPayload) => void) => () => void
+  }
+
+  /** 天气管家（Open-Meteo 免费接口，需联网） */
+  weather: {
+    /** 读取天气状态（设置 + 缓存快照） */
+    get: () => Promise<WeatherState>
+    /** 保存天气设置（开关 / 提醒类别） */
+    save: (value: WeatherSettings) => Promise<WeatherState>
+    /** 按城市名查询坐标并保存，随后拉取一次天气 */
+    setCity: (city: string) => Promise<WeatherState>
+    /** 强制刷新天气 */
+    refresh: () => Promise<WeatherState>
+  }
+
+  /** 节日与节气 */
+  festival: {
+    /** 读取近期节日 / 节气（含自定义文案覆盖情况） */
+    getUpcoming: () => Promise<FestivalOccurrence[]>
+    /** 保存自定义文案；text 为 null 时恢复默认文案 */
+    setCopy: (id: string, text: string | null) => Promise<FestivalOccurrence[]>
+  }
+
+  /** 生日与纪念日 */
+  birthday: {
+    /** 读取全部记录 */
+    get: () => Promise<BirthdayRecord[]>
+    /** 整体保存记录（返回最新列表） */
+    save: (records: BirthdayRecord[]) => Promise<BirthdayRecord[]>
+    /** 读取近期即将到来的生日 / 纪念日 */
+    getUpcoming: () => Promise<UpcomingCelebration[]>
+  }
+
+  /** 提醒调度 */
+  reminder: {
+    /** 读取提醒设置与自定义提醒 */
+    get: () => Promise<ReminderState>
+    /** 保存提醒设置 */
+    save: (value: ReminderSettings) => Promise<ReminderState>
+    /** 整体保存自定义提醒列表 */
+    saveCustom: (list: CustomReminder[]) => Promise<ReminderState>
+    /** 订阅主进程推送的主动提醒消息，返回取消订阅函数 */
+    onFired: (listener: (message: ReminderMessage) => void) => () => void
+  }
+
+  /** 随机事件 */
+  randomEvent: {
+    /** 上报用户行为（喂食指定食物 / 听歌 / 换装 / 聊天），完成当天事件可获得心情奖励 */
+    reportActivity: (activity: RandomEventActivity) => Promise<void>
   }
 
   /** 用系统浏览器打开外部链接（仅允许项目 GitHub 地址） */

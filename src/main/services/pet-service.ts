@@ -128,6 +128,18 @@ export class PetService {
     return this.buildSnapshot(next)
   }
 
+  /** 奖励心情（随机事件完成等），返回最新快照 */
+  rewardMood(amount: number, reason: string): PetSnapshot {
+    const now = this.clock()
+    const settled = this.settleStatus(now)
+    const next = applyMoodGain(settled, amount, now)
+    this.db.transaction(() => {
+      this.statusRepo.save(next)
+      this.eventsRepo.append(PET_EVENT_TYPES.randomEventCompleted, { amount, reason }, now)
+    })
+    return this.buildSnapshot(next)
+  }
+
   /** 结算当前状态；有变化时落库 */
   private settleStatus(now: number): PetStatus {
     const current = this.statusRepo.get()
@@ -145,6 +157,7 @@ export class PetService {
       profile: this.profileRepo.get(),
       status,
       moodLevel: getMoodLevel(status.mood),
+      teaseLevel: this.tuning().teaseLevel,
     }
   }
 

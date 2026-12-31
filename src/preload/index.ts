@@ -1,8 +1,14 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type { CostumeChangedPayload, XuyingApi } from '@shared/ipc/api'
 import { IPC_CHANNELS } from '@shared/ipc/channels'
+import type { RandomEventActivity } from '@shared/domain/random-events'
 import type { AppInfo } from '@shared/types/app'
 import type { BongoCatSettings, BongoCatState, InputActivityPayload } from '@shared/types/bongocat'
+import type {
+  BirthdayRecord,
+  FestivalOccurrence,
+  UpcomingCelebration,
+} from '@shared/types/calendar'
 import type { WardrobeSnapshot } from '@shared/types/costume'
 import type { DataOverview, ExportConfigResult, ImportConfigResult } from '@shared/types/data'
 import type { FeedOutcome, PetSnapshot } from '@shared/types/pet'
@@ -13,7 +19,14 @@ import type {
   PetTuningSettings,
   SettingsSnapshot,
 } from '@shared/types/settings'
+import type {
+  CustomReminder,
+  ReminderMessage,
+  ReminderSettings,
+  ReminderState,
+} from '@shared/types/reminder'
 import type { TrayState } from '@shared/types/tray'
+import type { WeatherSettings, WeatherState } from '@shared/types/weather'
 
 /**
  * 暴露给渲染进程的最小 API 集合。
@@ -122,6 +135,49 @@ const api: XuyingApi = {
         ipcRenderer.off(IPC_CHANNELS.inputActivity, handler)
       }
     },
+  },
+  weather: {
+    get: () => ipcRenderer.invoke(IPC_CHANNELS.weatherGet) as Promise<WeatherState>,
+    save: (value: WeatherSettings) =>
+      ipcRenderer.invoke(IPC_CHANNELS.weatherSave, value) as Promise<WeatherState>,
+    setCity: (city: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.weatherSetCity, { city }) as Promise<WeatherState>,
+    refresh: () => ipcRenderer.invoke(IPC_CHANNELS.weatherRefresh) as Promise<WeatherState>,
+  },
+  festival: {
+    getUpcoming: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.festivalGetUpcoming) as Promise<FestivalOccurrence[]>,
+    setCopy: (id, text) =>
+      ipcRenderer.invoke(IPC_CHANNELS.festivalSetCopy, { id, text }) as Promise<
+        FestivalOccurrence[]
+      >,
+  },
+  birthday: {
+    get: () => ipcRenderer.invoke(IPC_CHANNELS.birthdayGet) as Promise<BirthdayRecord[]>,
+    save: (records: BirthdayRecord[]) =>
+      ipcRenderer.invoke(IPC_CHANNELS.birthdaySave, records) as Promise<BirthdayRecord[]>,
+    getUpcoming: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.birthdayGetUpcoming) as Promise<UpcomingCelebration[]>,
+  },
+  reminder: {
+    get: () => ipcRenderer.invoke(IPC_CHANNELS.reminderGet) as Promise<ReminderState>,
+    save: (value: ReminderSettings) =>
+      ipcRenderer.invoke(IPC_CHANNELS.reminderSave, value) as Promise<ReminderState>,
+    saveCustom: (list: CustomReminder[]) =>
+      ipcRenderer.invoke(IPC_CHANNELS.reminderSaveCustom, list) as Promise<ReminderState>,
+    onFired: (listener) => {
+      const handler = (_event: IpcRendererEvent, message: ReminderMessage): void => {
+        listener(message)
+      }
+      ipcRenderer.on(IPC_CHANNELS.reminderFired, handler)
+      return () => {
+        ipcRenderer.off(IPC_CHANNELS.reminderFired, handler)
+      }
+    },
+  },
+  randomEvent: {
+    reportActivity: (activity: RandomEventActivity) =>
+      ipcRenderer.invoke(IPC_CHANNELS.randomEventActivity, activity) as Promise<void>,
   },
   openExternal: (url) => ipcRenderer.invoke(IPC_CHANNELS.appOpenExternal, url) as Promise<void>,
 }

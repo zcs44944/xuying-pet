@@ -56,17 +56,26 @@ describe('SettingsService', () => {
   it('心情 / 喂养参数持久化，非法存储值回退默认或裁剪', async () => {
     const db = await AppDatabase.openInMemory()
     const service = new SettingsService(db, { clock: () => TIME })
-    const next = service.savePetTuning({ decaySpeed: 'fast', fullnessLimit: 85 })
-    expect(next.petTuning).toEqual({ decaySpeed: 'fast', fullnessLimit: 85 })
+    const next = service.savePetTuning({
+      decaySpeed: 'fast',
+      fullnessLimit: 85,
+      teaseLevel: 'normal',
+    })
+    expect(next.petTuning).toEqual({ decaySpeed: 'fast', fullnessLimit: 85, teaseLevel: 'normal' })
     expect(new SettingsService(db).getPetTuning()).toEqual({
       decaySpeed: 'fast',
       fullnessLimit: 85,
+      teaseLevel: 'normal',
     })
 
     db.run(
       `UPDATE user_settings SET value = '{"decaySpeed":"turbo","fullnessLimit":200}' WHERE key = 'pet-tuning'`,
     )
-    expect(service.getPetTuning()).toEqual({ decaySpeed: 'normal', fullnessLimit: 95 })
+    expect(service.getPetTuning()).toEqual({
+      decaySpeed: 'normal',
+      fullnessLimit: 95,
+      teaseLevel: 'normal',
+    })
 
     db.run(`UPDATE user_settings SET value = 'not-json' WHERE key = 'pet-tuning'`)
     expect(service.getPetTuning()).toEqual(DEFAULT_PET_TUNING)

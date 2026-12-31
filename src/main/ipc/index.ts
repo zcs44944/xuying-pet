@@ -20,24 +20,43 @@ import {
   externalUrlSchema,
   feedRequestSchema,
   movePetWindowSchema,
+  birthdayRecordsSchema,
   bongoCatSettingsSchema,
+  customRemindersSchema,
+  festivalCopySchema,
   petTuningSchema,
+  randomEventActivitySchema,
+  reminderSettingsSchema,
   restoreBackupSchema,
   trayStateSchema,
+  weatherCitySchema,
+  weatherSettingsSchema,
 } from '@shared/schemas'
 import type { AppInfo } from '@shared/types/app'
 import type { BongoCatState } from '@shared/types/bongocat'
+import type {
+  BirthdayRecord,
+  FestivalOccurrence,
+  UpcomingCelebration,
+} from '@shared/types/calendar'
 import type { WardrobeSnapshot } from '@shared/types/costume'
+import type { ReminderState } from '@shared/types/reminder'
+import type { WeatherState } from '@shared/types/weather'
 import type { DataOverview, ExportConfigResult, ImportConfigResult } from '@shared/types/data'
 import type { FeedOutcome, PetSnapshot } from '@shared/types/pet'
 import type { PetPosition, PetWindowState } from '@shared/types/pet-window'
 import type { SettingsSnapshot } from '@shared/types/settings'
 import {
   getBongoCatController,
+  getBirthdayService,
   getCostumeService,
   getDataService,
+  getFestivalService,
   getPetService,
+  getRandomEventService,
+  getReminderService,
   getSettingsService,
+  getWeatherService,
 } from '../services'
 import { readPetWindowState } from '../services/window-state'
 import { refreshTrayMenu, setTrayState } from '../tray'
@@ -342,5 +361,89 @@ export function registerIpcHandlers(): void {
       throw new Error('无效的 BongoCat 设置')
     }
     return getBongoCatController().save(parsed.data)
+  })
+
+  ipcMain.handle(IPC_CHANNELS.weatherGet, (): WeatherState => {
+    return getWeatherService().getState()
+  })
+
+  ipcMain.handle(IPC_CHANNELS.weatherSave, (_event, payload: unknown): WeatherState => {
+    const parsed = weatherSettingsSchema.safeParse(payload)
+    if (!parsed.success) {
+      throw new Error(parsed.error.issues[0]?.message ?? '无效的天气设置')
+    }
+    return getWeatherService().saveSettings(parsed.data)
+  })
+
+  ipcMain.handle(
+    IPC_CHANNELS.weatherSetCity,
+    async (_event, payload: unknown): Promise<WeatherState> => {
+      const parsed = weatherCitySchema.safeParse(payload)
+      if (!parsed.success) {
+        throw new Error(parsed.error.issues[0]?.message ?? '无效的城市名称')
+      }
+      return getWeatherService().updateCity(parsed.data.city)
+    },
+  )
+
+  ipcMain.handle(IPC_CHANNELS.weatherRefresh, async (): Promise<WeatherState> => {
+    await getWeatherService().refresh(true)
+    return getWeatherService().getState()
+  })
+
+  ipcMain.handle(IPC_CHANNELS.festivalGetUpcoming, (): FestivalOccurrence[] => {
+    return getFestivalService().getUpcoming()
+  })
+
+  ipcMain.handle(IPC_CHANNELS.festivalSetCopy, (_event, payload: unknown): FestivalOccurrence[] => {
+    const parsed = festivalCopySchema.safeParse(payload)
+    if (!parsed.success) {
+      throw new Error(parsed.error.issues[0]?.message ?? '无效的节日文案')
+    }
+    return getFestivalService().setCopy(parsed.data.id, parsed.data.text)
+  })
+
+  ipcMain.handle(IPC_CHANNELS.birthdayGet, (): BirthdayRecord[] => {
+    return getBirthdayService().list()
+  })
+
+  ipcMain.handle(IPC_CHANNELS.birthdaySave, (_event, payload: unknown): BirthdayRecord[] => {
+    const parsed = birthdayRecordsSchema.safeParse(payload)
+    if (!parsed.success) {
+      throw new Error(parsed.error.issues[0]?.message ?? '无效的生日记录')
+    }
+    return getBirthdayService().replaceAll(parsed.data)
+  })
+
+  ipcMain.handle(IPC_CHANNELS.birthdayGetUpcoming, (): UpcomingCelebration[] => {
+    return getBirthdayService().getUpcoming()
+  })
+
+  ipcMain.handle(IPC_CHANNELS.reminderGet, (): ReminderState => {
+    return getReminderService().getState()
+  })
+
+  ipcMain.handle(IPC_CHANNELS.reminderSave, (_event, payload: unknown): ReminderState => {
+    const parsed = reminderSettingsSchema.safeParse(payload)
+    if (!parsed.success) {
+      throw new Error(parsed.error.issues[0]?.message ?? '无效的提醒设置')
+    }
+    return getReminderService().saveSettings(parsed.data)
+  })
+
+  ipcMain.handle(IPC_CHANNELS.reminderSaveCustom, (_event, payload: unknown): ReminderState => {
+    const parsed = customRemindersSchema.safeParse(payload)
+    if (!parsed.success) {
+      throw new Error(parsed.error.issues[0]?.message ?? '无效的自定义提醒')
+    }
+    return getReminderService().saveCustom(parsed.data)
+  })
+
+  ipcMain.handle(IPC_CHANNELS.randomEventActivity, (_event, payload: unknown): void => {
+    const parsed = randomEventActivitySchema.safeParse(payload)
+    if (!parsed.success) {
+      return
+    }
+    getRandomEventService().reportActivity(parsed.data)
   })
 }

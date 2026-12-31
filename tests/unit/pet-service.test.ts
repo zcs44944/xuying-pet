@@ -176,7 +176,11 @@ describe('PetService 配置参数', () => {
     normal.setNow(BASE_TIME + HOUR_MS)
     const normalStatus = normal.service.getSnapshot().status
 
-    const slow = await createHarness(BASE_TIME, () => ({ decaySpeed: 'slow', fullnessLimit: 90 }))
+    const slow = await createHarness(BASE_TIME, () => ({
+      decaySpeed: 'slow',
+      fullnessLimit: 90,
+      teaseLevel: 'normal',
+    }))
     slow.setNow(BASE_TIME + HOUR_MS)
     const slowStatus = slow.service.getSnapshot().status
 
@@ -190,6 +194,7 @@ describe('PetService 配置参数', () => {
     const harness = await createHarness(BASE_TIME, () => ({
       decaySpeed: 'normal',
       fullnessLimit: 80,
+      teaseLevel: 'normal',
     }))
     harness.db.run('UPDATE pet_status SET fullness = 85 WHERE id = 1')
     const outcome = harness.service.feed('strawberry')

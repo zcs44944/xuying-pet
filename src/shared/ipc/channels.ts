@@ -78,6 +78,35 @@ export const IPC_CHANNELS = {
   bongoCatChanged: 'bongocat:changed',
   /** 主进程 -> 渲染进程：键鼠活动脉冲（仅类型 / 次数 / 时间） */
   inputActivity: 'input:activity',
+
+  /** 读取天气状态（设置 + 缓存快照） */
+  weatherGet: 'weather:get',
+  /** 保存天气设置 */
+  weatherSave: 'weather:save',
+  /** 按城市名查询坐标并保存 */
+  weatherSetCity: 'weather:set-city',
+  /** 强制刷新天气 */
+  weatherRefresh: 'weather:refresh',
+  /** 读取近期节日与节气（含自定义文案） */
+  festivalGetUpcoming: 'festival:get-upcoming',
+  /** 保存节日自定义文案（null 恢复默认） */
+  festivalSetCopy: 'festival:set-copy',
+  /** 读取生日与纪念日列表 */
+  birthdayGet: 'birthday:get',
+  /** 整体保存生日与纪念日列表 */
+  birthdaySave: 'birthday:save',
+  /** 读取近期即将到来的生日 / 纪念日 */
+  birthdayGetUpcoming: 'birthday:get-upcoming',
+  /** 读取提醒设置与自定义提醒 */
+  reminderGet: 'reminder:get',
+  /** 保存提醒设置 */
+  reminderSave: 'reminder:save',
+  /** 整体保存自定义提醒列表 */
+  reminderSaveCustom: 'reminder:save-custom',
+  /** 上报用户行为以完成随机事件 */
+  randomEventActivity: 'random-event:activity',
+  /** 主进程 -> 渲染进程：主动提醒消息（整点 / 久坐 / 节日 / 生日 / 天气 / 随机事件） */
+  reminderFired: 'reminder:fired',
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]

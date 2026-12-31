@@ -1,9 +1,15 @@
 import { z } from 'zod'
 import { FEED_ITEM_IDS } from './data/feed-items'
 import { BONGO_SENSITIVITIES } from './types/bongocat'
+import { BIRTHDAY_WHO } from './types/calendar'
 import { CONFIG_SCHEMA_VERSION } from './types/data'
 import { EFFECT_NAMES } from './types/character'
-import { APPEARANCE_LIMITS, DECAY_SPEEDS, FULLNESS_LIMIT_RANGE } from './types/settings'
+import {
+  APPEARANCE_LIMITS,
+  DECAY_SPEEDS,
+  FULLNESS_LIMIT_RANGE,
+  TEASE_LEVELS,
+} from './types/settings'
 import { TRAY_STATES } from './types/tray'
 
 /** 角色清单校验（manifest.json） */
@@ -90,6 +96,8 @@ export const appearanceSettingsSchema = z.object({
 export const petTuningSchema = z.object({
   decaySpeed: z.enum(DECAY_SPEEDS),
   fullnessLimit: z.number().int().min(FULLNESS_LIMIT_RANGE.min).max(FULLNESS_LIMIT_RANGE.max),
+  // 旧版导出文件没有该字段，缺省按"正常"处理
+  teaseLevel: z.enum(TEASE_LEVELS).default('normal'),
 })
 
 /** BongoCat 键鼠跟随设置 */
@@ -128,4 +136,81 @@ export const configExportSchema = z.object({
 /** 恢复备份请求（仅允许备份文件名，禁止路径分隔符） */
 export const restoreBackupSchema = z.object({
   fileName: z.string().regex(/^xuying-pet-\d{8}-\d{6}\.db$/, '无效的备份文件名'),
+})
+
+/** HH:mm 时间格式 */
+const timeStringSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, '时间格式应为 HH:mm')
+
+/** 天气设置请求 */
+export const weatherSettingsSchema = z.object({
+  enabled: z.boolean(),
+  city: z.string().trim().max(24, '城市名称最多 24 个字符'),
+  latitude: z.number().min(-90).max(90).nullable(),
+  longitude: z.number().min(-180).max(180).nullable(),
+  alerts: z.object({
+    rain: z.boolean(),
+    temperature: z.boolean(),
+    wind: z.boolean(),
+    snow: z.boolean(),
+  }),
+})
+
+/** 设置天气城市请求 */
+export const weatherCitySchema = z.object({
+  city: z.string().trim().min(1, '请填写城市名称').max(24, '城市名称最多 24 个字符'),
+})
+
+/** 提醒设置请求 */
+export const reminderSettingsSchema = z.object({
+  hourlyChime: z.boolean(),
+  hourlyStart: z.number().int().min(0).max(23),
+  hourlyEnd: z.number().int().min(0).max(23),
+  sitEnabled: z.boolean(),
+  sitIntervalMin: z.number().int().min(15).max(180),
+  sleepEnabled: z.boolean(),
+  sleepTime: timeStringSchema,
+  dndEnabled: z.boolean(),
+  dndStart: timeStringSchema,
+  dndEnd: timeStringSchema,
+  festivalEnabled: z.boolean(),
+  birthdayEnabled: z.boolean(),
+})
+
+/** 自定义提醒列表 */
+export const customRemindersSchema = z
+  .array(
+    z.object({
+      id: z.string().min(1).max(40),
+      title: z.string().trim().min(1, '提醒内容不能为空').max(40, '提醒内容最多 40 个字'),
+      time: timeStringSchema,
+      enabled: z.boolean(),
+    }),
+  )
+  .max(20, '自定义提醒最多 20 条')
+
+/** 生日 / 纪念日列表 */
+export const birthdayRecordsSchema = z
+  .array(
+    z.object({
+      id: z.string().min(1).max(40),
+      who: z.enum(BIRTHDAY_WHO),
+      title: z.string().trim().min(1, '名称不能为空').max(20, '名称最多 20 个字'),
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, '日期格式应为 YYYY-MM-DD'),
+      repeatYearly: z.boolean(),
+      remindDays: z.number().int().min(0).max(14),
+      enabled: z.boolean(),
+    }),
+  )
+  .max(30, '生日与纪念日最多 30 条')
+
+/** 节日自定义文案请求 */
+export const festivalCopySchema = z.object({
+  id: z.string().min(1).max(60),
+  text: z.string().trim().max(120, '文案最多 120 个字').nullable(),
+})
+
+/** 随机事件完成上报 */
+export const randomEventActivitySchema = z.object({
+  kind: z.enum(['feed', 'music', 'costume', 'chat']),
+  itemId: z.string().min(1).max(40).optional(),
 })

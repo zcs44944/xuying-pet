@@ -11,6 +11,9 @@ importers:
       '@electron-toolkit/utils':
         specifier: ^4.0.0
         version: 4.0.0(electron@45.8.3)
+      lunar-javascript:
+        specifier: ^1.8.3
+        version: 1.8.3
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1662,6 +1665,9 @@ packages:
   lru-cache@6.0.0:
     resolution: {integrity: sha512-Jo6dJ04CmSjuznwJSS3pUeWmd/H0ffTlkXXgwZi+eq1UCmqQwCh+eLsYOYCwY991i2Fah4h1BEMCx4qThGbsiA==}
     engines: {node: '>=10'}
+
+  lunar-javascript@1.8.3:
+    resolution: {integrity: sha512-VyVp9uL72V/+SJQugr9NgMfGBNmYTULjvtw6pWWy4evffFAofWBhQlQiPgrP8ZFI8DVE4zi9IhEyg2isvwyMOg==}
 
   magic-string@1.5.4:
     resolution: {integrity: sha512-h3hh94s2g376Fvz58EmyQopu6y+lwzlFt16iMSfhm8WY9NMCxbBszS/n6vrFU8HwZZOc+INayL+kqTi6wcOtPw==}
@@ -3955,6 +3961,8 @@ snapshots:
   lru-cache@6.0.0:
     dependencies:
       yallist: 4.0.0
+
+  lunar-javascript@1.8.3: {}
 
   magic-string@1.5.4:
     dependencies:
