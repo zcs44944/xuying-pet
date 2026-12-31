@@ -1,4 +1,5 @@
 import type { AppInfo } from '../types/app'
+import type { PetPosition, PetWindowState } from '../types/pet-window'
 
 /**
  * preload 通过 contextBridge 暴露给渲染进程的 API。
@@ -7,4 +8,16 @@ import type { AppInfo } from '../types/app'
 export interface XuyingApi {
   /** 获取应用基础信息 */
   getAppInfo: () => Promise<AppInfo>
+
+  /** 桌宠窗口相关能力 */
+  petWindow: {
+    /** 读取窗口当前状态 */
+    getState: () => Promise<PetWindowState>
+    /** 拖动过程中实时移动窗口（高频调用，无返回值） */
+    move: (x: number, y: number) => void
+    /** 拖动结束：提交位置（可贴边吸附）并持久化，返回最终位置 */
+    commitPosition: (x: number, y: number, snap?: boolean) => Promise<PetPosition>
+    /** 设置是否置顶，返回设置后的值 */
+    setAlwaysOnTop: (value: boolean) => Promise<boolean>
+  }
 }

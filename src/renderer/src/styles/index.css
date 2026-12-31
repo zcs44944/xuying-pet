@@ -30,12 +30,97 @@
     height: 100%;
   }
 
+  html,
+  body {
+    background: transparent;
+  }
+
   body {
     margin: 0;
+    overflow: hidden;
     font-family: var(--font-sans);
     color: var(--color-ink);
-    background-color: var(--color-bg);
     -webkit-font-smoothing: antialiased;
     user-select: none;
+  }
+}
+
+/* ---------- 桌宠动效 ---------- */
+
+/* 待机呼吸 */
+@keyframes pet-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.012);
+  }
+}
+
+.pet-idle {
+  animation: pet-breathe 3.2s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+/* 拖动时轻微摇摆 */
+@keyframes pet-sway {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+.pet-sway {
+  animation: pet-sway 0.6s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+/* 点击弹跳 */
+@keyframes pet-bounce {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  30% {
+    transform: translateY(-14px) scale(1.04);
+  }
+  60% {
+    transform: translateY(0) scale(0.97);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+.pet-bounce {
+  animation: pet-bounce 0.55s ease-out;
+  transform-origin: 50% 100%;
+}
+
+/* 气泡淡入 */
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.pet-bubble {
+  animation: bubble-in 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pet-idle,
+  .pet-sway,
+  .pet-bounce,
+  .pet-bubble {
+    animation: none;
   }
 }

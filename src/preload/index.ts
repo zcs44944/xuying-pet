@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type { XuyingApi } from '@shared/ipc/api'
 import { IPC_CHANNELS } from '@shared/ipc/channels'
 import type { AppInfo } from '@shared/types/app'
+import type { PetPosition, PetWindowState } from '@shared/types/pet-window'
 
 /**
  * 暴露给渲染进程的最小 API 集合。
@@ -9,6 +10,20 @@ import type { AppInfo } from '@shared/types/app'
  */
 const api: XuyingApi = {
   getAppInfo: () => ipcRenderer.invoke(IPC_CHANNELS.appGetInfo) as Promise<AppInfo>,
+  petWindow: {
+    getState: () => ipcRenderer.invoke(IPC_CHANNELS.petWindowGetState) as Promise<PetWindowState>,
+    move: (x, y) => {
+      ipcRenderer.send(IPC_CHANNELS.petWindowMove, { x, y })
+    },
+    commitPosition: (x, y, snap = false) =>
+      ipcRenderer.invoke(IPC_CHANNELS.petWindowCommitPosition, {
+        x,
+        y,
+        snap,
+      }) as Promise<PetPosition>,
+    setAlwaysOnTop: (value) =>
+      ipcRenderer.invoke(IPC_CHANNELS.petWindowSetAlwaysOnTop, value) as Promise<boolean>,
+  },
 }
 
 if (process.contextIsolated) {
