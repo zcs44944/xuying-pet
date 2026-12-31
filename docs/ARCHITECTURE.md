@@ -196,7 +196,7 @@ src/
 │   ├── windows/                 # createPetWindow / createSettingsWindow
 │   ├── tray/                    # 托盘与菜单
 │   ├── ipc/                     # registerXxxHandlers
-│   ├── services/                # settings-store, database, weather-client, scheduler
+│   ├── services/                # pet-service, database（sql.js 仓储 / 迁移）, window-state
 │   └── system/                  # auto-launch, input-monitor, display
 ├── preload/
 │   └── index.ts                 # contextBridge 暴露 window.xuying
@@ -215,6 +215,8 @@ src/
 │       └── styles/
 └── shared/
     ├── types/                   # PetProfile, PetStatus, Settings …
+    ├── data/                    # 本地目录数据（喂食物品等）
+    ├── domain/                  # 纯函数规则（状态引擎等，主进程 / 渲染进程 / 测试共用）
     ├── ipc/                     # channels.ts、api 类型
     ├── events.ts                # 事件名与 payload 类型
     ├── schemas.ts               # Zod Schema
@@ -232,7 +234,7 @@ src/renderer/src/assets/characters/xuying/   # 默认角色素材（动作帧 / 
 | ADR-002 | electron-vite 统一构建三端           | 开发 HMR 快，配置少，产物清晰                                                        |
 | ADR-003 | 业务逻辑放渲染进程、系统能力放主进程 | 渲染层热更新方便，主进程保持薄；数据库由主进程独占避免并发写                         |
 | ADR-004 | 自研轻量 EventBus                    | 零依赖、类型安全、易单测；无需引入 RxJS                                              |
-| ADR-005 | better-sqlite3 同步 API              | 桌面本地小数据量场景，同步简单可靠，配合 preload 异步封装                            |
+| ADR-005 | sql.js（WASM SQLite）持久化          | 真实 SQLite 且无原生编译，Windows 用户安装零门槛；小数据量每次写入整库原子落盘即可   |
 | ADR-006 | 首版不接 AI                          | 用户明确选择纯本地规则；台词与事件全部离线，体积小、隐私好；未来作为可选模块预留接口 |
 | ADR-007 | 动效双模式（序列帧 / 程序化）        | 当前素材以整张立绘 / 网格图为主，程序化动效保证任何素材立即可用，序列帧按需补充      |
 | ADR-008 | 所有可变数据经 Zod 校验              | 配置来自用户 JSON 导入 / 资源包，必须防御非法输入                                    |

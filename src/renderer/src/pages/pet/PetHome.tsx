@@ -5,6 +5,8 @@ import type { PetPosition } from '@shared/types/pet-window'
 import { eventBus } from '@/core/event-bus'
 import { usePetAnimation } from '@/hooks/use-pet-animation'
 import { usePetChat } from '@/hooks/use-pet-chat'
+import { usePetStatus } from '@/hooks/use-pet-status'
+import { StatusChip } from '@/modules/feeding/StatusChip'
 import { PetMenu } from '@/modules/pet-menu/PetMenu'
 import { useBubbleStore } from '@/stores/bubble-store'
 
@@ -48,6 +50,7 @@ export function PetHome(): React.JSX.Element {
   const bubble = useBubbleStore()
 
   usePetChat()
+  usePetStatus()
 
   useEffect(() => {
     let disposed = false
@@ -178,6 +181,9 @@ export function PetHome(): React.JSX.Element {
           />
         </div>
       </div>
+
+      {/* 轻量状态胶囊：心情 / 精力 / 饱腹 */}
+      <StatusChip />
 
       {/* 快捷交互菜单 */}
       {menuOpen && (

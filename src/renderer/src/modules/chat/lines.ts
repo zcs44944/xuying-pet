@@ -11,6 +11,11 @@ export type ChatScene =
   | 'music'
   | 'costume'
   | 'menu-locked'
+  | 'feed:eat'
+  | 'feed:drink'
+  | 'feed:favorite'
+  | 'feed:full'
+  | 'feed:tease'
 
 /** 本地台词库：场景 -> 台词模板（支持 {owner}、{name} 等变量） */
 export const CHAT_LINES: Record<ChatScene, readonly string[]> = {
@@ -60,6 +65,31 @@ export const CHAT_LINES: Record<ChatScene, readonly string[]> = {
     '这个功能小颖还在学，很快就能用啦～',
     '再等等我嘛，马上就好！',
     '这个还在做呢，先陪我聊聊天吧～',
+  ],
+  'feed:eat': [
+    '哇，是{item}！那我开动啦～',
+    '啊呜啊呜…{item}好好吃！',
+    '{item}！{owner}最懂我了～',
+  ],
+  'feed:drink': [
+    '咕嘟咕嘟…{item}真好喝～',
+    '谢谢{owner}，{item}来一口！',
+    '是{item}呀，心情都变好了～',
+  ],
+  'feed:favorite': [
+    '是{item}！这可是我的最爱～谢谢{owner}！',
+    '{item}！！你怎么知道我现在就想吃这个～',
+    '最爱的{item}到手，今天被治愈了～',
+  ],
+  'feed:full': [
+    '吃不下啦…肚子已经圆滚滚的了～',
+    '真的吃不下了，先陪我走走消消食吧～',
+    '唔…再吃就要变成球啦！',
+  ],
+  'feed:tease': [
+    '你已经连着喂我这么多次啦，是想把我喂胖吗！',
+    '呀，又喂…{item}再好吃也要歇一歇呀～',
+    '停停停，小肚子要抗议啦！',
   ],
 }
 

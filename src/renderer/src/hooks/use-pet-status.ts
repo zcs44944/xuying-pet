@@ -1,0 +1,53 @@
+import { useEffect } from 'react'
+import { animationEngine } from '@/core/animation-engine/instance'
+import { xuyingManifest } from '@/core/character/assets'
+import { eventBus } from '@/core/event-bus'
+import { usePetStatusStore } from '@/stores/pet-status-store'
+
+/** 状态刷新间隔（毫秒）：让界面上的心情 / 精力 / 饱腹随时间更新 */
+const STATUS_REFRESH_INTERVAL_MS = 60_000
+
+/**
+ * 桌宠状态接线：
+ * - 启动时从主进程加载状态快照，并把上次保存的服装同步到动画引擎；
+ * - 每分钟刷新一次数值（主进程按时间结算衰减）；
+ * - 单击桌宠时上报一次互动（恢复少量心情，主进程带冷却）。
+ */
+export function usePetStatus(): void {
+  useEffect(() => {
+    let disposed = false
+    const { hydrate, refresh, interact } = usePetStatusStore.getState()
+
+    void hydrate()
+      .then(() => {
+        if (disposed) {
+          return
+        }
+        const costumeId = usePetStatusStore.getState().snapshot?.profile.currentCostume
+        if (costumeId && xuyingManifest.costumes[costumeId]) {
+          animationEngine.setCostume(costumeId)
+        }
+      })
+      .catch((error: unknown) => {
+        console.error('[pet] 读取桌宠状态失败', error)
+      })
+
+    const timer = setInterval(() => {
+      void refresh().catch((error: unknown) => {
+        console.error('[pet] 刷新桌宠状态失败', error)
+      })
+    }, STATUS_REFRESH_INTERVAL_MS)
+
+    const offClick = eventBus.on('pet:clicked', () => {
+      void interact().catch((error: unknown) => {
+        console.error('[pet] 上报点击互动失败', error)
+      })
+    })
+
+    return () => {
+      disposed = true
+      clearInterval(timer)
+      offClick()
+    }
+  }, [])
+}

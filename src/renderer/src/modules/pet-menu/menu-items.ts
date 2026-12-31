@@ -12,8 +12,8 @@ export interface PetMenuItem {
 
 /** 桌宠快捷交互菜单（右键 / 双击打开） */
 export const PET_MENU_ITEMS: readonly PetMenuItem[] = [
-  { id: 'feed', icon: '🍚', label: '喂食', available: false },
-  { id: 'drink', icon: '🥤', label: '饮料', available: false },
+  { id: 'feed', icon: '🍚', label: '喂食', available: true },
+  { id: 'drink', icon: '🥤', label: '饮料', available: true },
   { id: 'costume', icon: '👗', label: '换装', available: true },
   { id: 'music', icon: '🎵', label: '音乐', available: true },
   { id: 'game', icon: '🎮', label: '游戏', available: false },
