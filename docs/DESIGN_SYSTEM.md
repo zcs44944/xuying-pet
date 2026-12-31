@@ -20,22 +20,22 @@
 
 ### 2.1 颜色
 
-| 角色 | 令牌 | 色值 | 用途 |
-| --- | --- | --- | --- |
-| 主色 | `--color-primary` | `#8B6CF6` | 主按钮、选中态、滑块 |
-| 主色-浅 | `--color-primary-soft` | `#EDE7FF` | 导航选中底、标签底 |
-| 次色 | `--color-secondary` | `#F7A8D8` | 渐变、爱心、强调 |
-| 强调 | `--color-accent` | `#FFD66B` | 星星、提示点、高亮 |
-| 成功 | `--color-success` | `#5FD3A6` | 完成、饱腹 |
-| 警告 | `--color-warning` | `#F6B55C` | 提醒、精力偏低 |
-| 危险 | `--color-danger` | `#F27C8E` | 心情极低、错误 |
-| 背景 | `--color-bg` | `#FBF8FF` | 配置中心页面底 |
-| 表面 | `--color-surface` | `#FFFFFF` | 卡片、输入框 |
-| 表面-次 | `--color-surface-2` | `#F5F0FF` | 分组底、悬停底 |
-| 文字-主 | `--color-text` | `#3B3153` | 正文、标题 |
-| 文字-次 | `--color-text-secondary` | `#7C7395` | 说明、占位 |
-| 文字-弱 | `--color-text-tertiary` | `#B0A8C4` | 辅助信息 |
-| 描边 | `--color-border` | `#EAE2FA` | 卡片描边、分割线 |
+| 角色    | 令牌                     | 色值      | 用途                 |
+| ------- | ------------------------ | --------- | -------------------- |
+| 主色    | `--color-primary`        | `#8B6CF6` | 主按钮、选中态、滑块 |
+| 主色-浅 | `--color-primary-soft`   | `#EDE7FF` | 导航选中底、标签底   |
+| 次色    | `--color-secondary`      | `#F7A8D8` | 渐变、爱心、强调     |
+| 强调    | `--color-accent`         | `#FFD66B` | 星星、提示点、高亮   |
+| 成功    | `--color-success`        | `#5FD3A6` | 完成、饱腹           |
+| 警告    | `--color-warning`        | `#F6B55C` | 提醒、精力偏低       |
+| 危险    | `--color-danger`         | `#F27C8E` | 心情极低、错误       |
+| 背景    | `--color-bg`             | `#FBF8FF` | 配置中心页面底       |
+| 表面    | `--color-surface`        | `#FFFFFF` | 卡片、输入框         |
+| 表面-次 | `--color-surface-2`      | `#F5F0FF` | 分组底、悬停底       |
+| 文字-主 | `--color-text`           | `#3B3153` | 正文、标题           |
+| 文字-次 | `--color-text-secondary` | `#7C7395` | 说明、占位           |
+| 文字-弱 | `--color-text-tertiary`  | `#B0A8C4` | 辅助信息             |
+| 描边    | `--color-border`         | `#EAE2FA` | 卡片描边、分割线     |
 
 **渐变**
 
@@ -46,40 +46,41 @@
 ### 2.2 字体
 
 ```css
---font-sans: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
---font-num: "DIN Alternate", "Bahnschrift", "Segoe UI", sans-serif;
+--font-sans:
+  'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
+--font-num: 'DIN Alternate', 'Bahnschrift', 'Segoe UI', sans-serif;
 ```
 
-| 层级 | 字号 / 行高 | 字重 | 用途 |
-| --- | --- | --- | --- |
-| 标题 L | 22 / 30 | 700 | 页面标题 |
-| 标题 M | 17 / 24 | 600 | 卡片标题 |
-| 正文 | 14 / 22 | 400 | 表单、说明 |
-| 辅助 | 12 / 18 | 400 | 提示、标签 |
-| 数字 | 28 / 34 | 700 | 温度、心情值 |
+| 层级   | 字号 / 行高 | 字重 | 用途         |
+| ------ | ----------- | ---- | ------------ |
+| 标题 L | 22 / 30     | 700  | 页面标题     |
+| 标题 M | 17 / 24     | 600  | 卡片标题     |
+| 正文   | 14 / 22     | 400  | 表单、说明   |
+| 辅助   | 12 / 18     | 400  | 提示、标签   |
+| 数字   | 28 / 34     | 700  | 温度、心情值 |
 
 ### 2.3 圆角 / 阴影 / 间距
 
-| 令牌 | 值 |
-| --- | --- |
-| `--radius-sm` | `10px` |
-| `--radius-md` | `16px` |
-| `--radius-lg` | `24px` |
-| `--radius-full` | `9999px` |
-| `--shadow-card` | `0 8px 24px rgba(139, 108, 246, 0.10)` |
-| `--shadow-float` | `0 12px 32px rgba(139, 108, 246, 0.18)` |
-| `--shadow-bubble` | `0 4px 14px rgba(139, 108, 246, 0.14)` |
+| 令牌              | 值                                      |
+| ----------------- | --------------------------------------- |
+| `--radius-sm`     | `10px`                                  |
+| `--radius-md`     | `16px`                                  |
+| `--radius-lg`     | `24px`                                  |
+| `--radius-full`   | `9999px`                                |
+| `--shadow-card`   | `0 8px 24px rgba(139, 108, 246, 0.10)`  |
+| `--shadow-float`  | `0 12px 32px rgba(139, 108, 246, 0.18)` |
+| `--shadow-bubble` | `0 4px 14px rgba(139, 108, 246, 0.14)`  |
 
 间距以 4px 为基准：4 / 8 / 12 / 16 / 20 / 24 / 32 / 40。
 
 ### 2.4 动效
 
-| 场景 | 时长 | 曲线 |
-| --- | --- | --- |
-| 按钮 hover | 150ms | `ease-out` |
-| 气泡出现 | 220ms | `cubic-bezier(0.34, 1.56, 0.64, 1)` |
-| 面板切换 | 200ms | `ease-in-out` |
-| 角色呼吸 | 3.2s 循环 | `ease-in-out` |
+| 场景       | 时长      | 曲线                                |
+| ---------- | --------- | ----------------------------------- |
+| 按钮 hover | 150ms     | `ease-out`                          |
+| 气泡出现   | 220ms     | `cubic-bezier(0.34, 1.56, 0.64, 1)` |
+| 面板切换   | 200ms     | `ease-in-out`                       |
+| 角色呼吸   | 3.2s 循环 | `ease-in-out`                       |
 
 ---
 

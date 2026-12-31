@@ -7,21 +7,21 @@
 
 ## 1. 表清单
 
-| 表 | 作用 | 版本 |
-| --- | --- | --- |
-| `pet_profile` | 桌宠基础资料（名称、生日、当前服装等） | V1.0 |
-| `user_profile` | 主人资料（称呼、生日） | V1.0 |
-| `pet_status` | 当前心情 / 精力 / 饱腹 / 更新时间 | V1.0 |
-| `pet_costumes` | 服装定义与解锁状态 | V1.0 |
-| `pet_inventory` | 食物 / 道具库存与投喂统计 | V1.0 |
-| `pet_events` | 角色事件流水（喂食、换装、心情变化…） | V1.0 |
-| `user_settings` | 用户配置（JSON 键值） | V1.0 |
-| `reminders` | 提醒任务 | V2.0 |
-| `birthdays` | 生日与纪念日 | V2.0 |
-| `weather_cache` | 天气缓存 | V2.0 |
-| `festival_copy` | 节日 / 节气自定义文案 | V2.0 |
-| `asset_manifest` | 已安装角色资源包与动作索引 | V3.0 |
-| `schema_migrations` | 迁移记录（与 `user_version` 双保险） | V1.0 |
+| 表                  | 作用                                   | 版本 |
+| ------------------- | -------------------------------------- | ---- |
+| `pet_profile`       | 桌宠基础资料（名称、生日、当前服装等） | V1.0 |
+| `user_profile`      | 主人资料（称呼、生日）                 | V1.0 |
+| `pet_status`        | 当前心情 / 精力 / 饱腹 / 更新时间      | V1.0 |
+| `pet_costumes`      | 服装定义与解锁状态                     | V1.0 |
+| `pet_inventory`     | 食物 / 道具库存与投喂统计              | V1.0 |
+| `pet_events`        | 角色事件流水（喂食、换装、心情变化…）  | V1.0 |
+| `user_settings`     | 用户配置（JSON 键值）                  | V1.0 |
+| `reminders`         | 提醒任务                               | V2.0 |
+| `birthdays`         | 生日与纪念日                           | V2.0 |
+| `weather_cache`     | 天气缓存                               | V2.0 |
+| `festival_copy`     | 节日 / 节气自定义文案                  | V2.0 |
+| `asset_manifest`    | 已安装角色资源包与动作索引             | V3.0 |
+| `schema_migrations` | 迁移记录（与 `user_version` 双保险）   | V1.0 |
 
 ---
 

@@ -7,29 +7,29 @@
 
 ## 1. 工程约定
 
-| 项 | 约定 |
-| --- | --- |
-| 包管理器 | pnpm（锁定 `pnpm-lock.yaml`） |
-| 代码风格 | Prettier：单引号、无分号、行宽 100、末尾逗号 all |
-| 静态检查 | ESLint 9 Flat Config + `typescript-eslint` 严格模式 |
-| 类型检查 | `tsc --noEmit`，禁止 `any`（确需使用须 `// eslint-disable` + 说明） |
-| 测试 | Vitest（unit）/ Playwright（e2e 冒烟） |
-| 提交前门禁 | `pnpm lint && pnpm typecheck && pnpm test` |
+| 项         | 约定                                                                |
+| ---------- | ------------------------------------------------------------------- |
+| 包管理器   | pnpm（锁定 `pnpm-lock.yaml`）                                       |
+| 代码风格   | Prettier：单引号、无分号、行宽 100、末尾逗号 all                    |
+| 静态检查   | ESLint 9 Flat Config + `typescript-eslint` 严格模式                 |
+| 类型检查   | `tsc --noEmit`，禁止 `any`（确需使用须 `// eslint-disable` + 说明） |
+| 测试       | Vitest（unit）/ Playwright（e2e 冒烟）                              |
+| 提交前门禁 | `pnpm lint && pnpm typecheck && pnpm test`                          |
 
 ### 命名规范（阿里巴巴前端规范落地）
 
-| 类型 | 规则 | 示例 |
-| --- | --- | --- |
-| 目录 / 普通文件 | 小写 kebab-case | `animation-engine/`、`mood-rules.ts` |
-| React 组件文件 | PascalCase | `PetCanvas.tsx`、`SettingRow.tsx` |
-| 组件名 | PascalCase | `PetCanvas` |
-| 函数 / 变量 | camelCase，动词开头 | `playAnimation`、`currentCostume` |
-| 布尔值 | `is` / `has` / `can` / `should` 前缀 | `isVisible`、`hasPermission` |
-| 常量 | UPPER_SNAKE_CASE | `DEFAULT_PET_SIZE`、`IPC_CHANNELS` |
-| 类型 / 接口 / 枚举 | PascalCase，接口不加 `I` 前缀 | `PetStatus`、`AnimationState` |
-| 事件名 | `模块:动作` 小驼峰 | `feeding:completed`、`mood:changed` |
-| CSS 变量 | `--color-*` / `--radius-*` | `--color-primary` |
-| 表 / 列 | snake_case | `pet_status`、`last_tick_at` |
+| 类型               | 规则                                 | 示例                                 |
+| ------------------ | ------------------------------------ | ------------------------------------ |
+| 目录 / 普通文件    | 小写 kebab-case                      | `animation-engine/`、`mood-rules.ts` |
+| React 组件文件     | PascalCase                           | `PetCanvas.tsx`、`SettingRow.tsx`    |
+| 组件名             | PascalCase                           | `PetCanvas`                          |
+| 函数 / 变量        | camelCase，动词开头                  | `playAnimation`、`currentCostume`    |
+| 布尔值             | `is` / `has` / `can` / `should` 前缀 | `isVisible`、`hasPermission`         |
+| 常量               | UPPER_SNAKE_CASE                     | `DEFAULT_PET_SIZE`、`IPC_CHANNELS`   |
+| 类型 / 接口 / 枚举 | PascalCase，接口不加 `I` 前缀        | `PetStatus`、`AnimationState`        |
+| 事件名             | `模块:动作` 小驼峰                   | `feeding:completed`、`mood:changed`  |
+| CSS 变量           | `--color-*` / `--radius-*`           | `--color-primary`                    |
+| 表 / 列            | snake_case                           | `pet_status`、`last_tick_at`         |
 
 ### TypeScript 约定
 
@@ -76,17 +76,17 @@
 [footer]
 ```
 
-| type | 含义 |
-| --- | --- |
-| `feat` | 新功能 |
-| `fix` | 缺陷修复 |
-| `docs` | 文档 |
-| `style` | 格式 / 样式（不影响逻辑） |
-| `refactor` | 重构 |
-| `test` | 测试 |
-| `chore` | 构建、依赖、配置 |
-| `ci` | CI 配置 |
-| `assets` | 素材与资源 |
+| type       | 含义                      |
+| ---------- | ------------------------- |
+| `feat`     | 新功能                    |
+| `fix`      | 缺陷修复                  |
+| `docs`     | 文档                      |
+| `style`    | 格式 / 样式（不影响逻辑） |
+| `refactor` | 重构                      |
+| `test`     | 测试                      |
+| `chore`    | 构建、依赖、配置          |
+| `ci`       | CI 配置                   |
+| `assets`   | 素材与资源                |
 
 示例：
 

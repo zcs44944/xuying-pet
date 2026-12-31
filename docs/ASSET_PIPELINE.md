@@ -15,9 +15,9 @@
 
 **结论**：素材本身不能直接逐帧播放，必须经过"切图 + 去背 + 命名"的管线处理。因此动画采用**双模式**：
 
-| 模式 | 适用 | 说明 |
-| --- | --- | --- |
-| `sprite` 序列帧 | 有真正多帧动作（如弹吉他） | `frames[]` → 轮播，`fps` / `loop` 可配 |
+| 模式                    | 适用                                     | 说明                                                          |
+| ----------------------- | ---------------------------------------- | ------------------------------------------------------------- |
+| `sprite` 序列帧         | 有真正多帧动作（如弹吉他）               | `frames[]` → 轮播，`fps` / `loop` 可配                        |
 | `procedural` 程序化动效 | 只有单张立绘的动作（如待机、点击、开心） | 单张图 + CSS 动效（呼吸、弹跳、摇摆、抖动、漂浮、点头、旋转） |
 
 两种模式由 `AnimationEngine` 透明切换；缺失序列帧时自动降级为程序化动效，**任何单张 Q 版立绘都能立刻"活"起来**。
@@ -58,32 +58,62 @@ assets/characters/<character-id>/
   "name": "小颖",
   "version": "1.0.0",
   "actions": {
-    "idle":   { "mode": "procedural", "effect": "breathe", "durationMs": 3200, "loop": true },
-    "click":  { "mode": "procedural", "effect": "bounce", "durationMs": 700, "loop": false, "priority": 6 },
-    "drag":   { "mode": "procedural", "effect": "sway", "durationMs": 900, "loop": true, "priority": 7 },
-    "happy":  { "frames": ["happy/001.png"], "fps": 1, "loop": true, "priority": 3, "effect": "bounce" },
-    "drink":  { "frames": ["drink/001.png"], "fps": 2, "loop": false, "priority": 6, "durationMs": 2600, "effect": "nod" },
-    "guitar": { "frames": ["guitar/001.png", "…", "guitar/006.png"], "fps": 6, "loop": true, "priority": 4 }
+    "idle": { "mode": "procedural", "effect": "breathe", "durationMs": 3200, "loop": true },
+    "click": {
+      "mode": "procedural",
+      "effect": "bounce",
+      "durationMs": 700,
+      "loop": false,
+      "priority": 6
+    },
+    "drag": {
+      "mode": "procedural",
+      "effect": "sway",
+      "durationMs": 900,
+      "loop": true,
+      "priority": 7
+    },
+    "happy": {
+      "frames": ["happy/001.png"],
+      "fps": 1,
+      "loop": true,
+      "priority": 3,
+      "effect": "bounce"
+    },
+    "drink": {
+      "frames": ["drink/001.png"],
+      "fps": 2,
+      "loop": false,
+      "priority": 6,
+      "durationMs": 2600,
+      "effect": "nod"
+    },
+    "guitar": {
+      "frames": ["guitar/001.png", "…", "guitar/006.png"],
+      "fps": 6,
+      "loop": true,
+      "priority": 4
+    }
   },
   "costumes": {
-    "daily":          { "name": "日常",     "image": "costumes/daily/001.png" },
-    "spring-sakura":  { "name": "春·樱花",  "image": "costumes/spring-sakura/001.png" }
+    "daily": { "name": "日常", "image": "costumes/daily/001.png" },
+    "spring-sakura": { "name": "春·樱花", "image": "costumes/spring-sakura/001.png" }
   }
 }
 ```
 
 字段说明：
 
-| 字段 | 必填 | 说明 |
-| --- | --- | --- |
-| `mode` | 否 | `sprite` / `procedural`，缺省时按有无 `frames` 推断 |
-| `frames` | sprite 必填 | 相对 `actions/` 的图片路径数组 |
-| `fps` | 否 | 默认 8 |
-| `loop` | 否 | 默认 `false`（`idle` 等常驻动作默认 `true`） |
-| `priority` | 否 | 0~9，越高越优先（见 PRD 动作优先级表） |
-| `durationMs` | 否 | 一次性动作时长 / 程序化动效周期 |
-| `effect` | 否 | 程序化动效：`breathe` `bounce` `sway` `shake` `float` `nod` `none` |
-| `interruptible` | 否 | 是否允许被低优先级动作打断，默认 `false` |
+| 字段            | 必填        | 说明                                                               |
+| --------------- | ----------- | ------------------------------------------------------------------ |
+| `mode`          | 否          | `sprite` / `procedural`，缺省时按有无 `frames` 推断                |
+| `frames`        | sprite 必填 | 相对 `actions/` 的图片路径数组                                     |
+| `fps`           | 否          | 默认 8                                                             |
+| `loop`          | 否          | 默认 `false`（`idle` 等常驻动作默认 `true`）                       |
+| `priority`      | 否          | 0~9，越高越优先（见 PRD 动作优先级表）                             |
+| `durationMs`    | 否          | 一次性动作时长 / 程序化动效周期                                    |
+| `effect`        | 否          | 程序化动效：`breathe` `bounce` `sway` `shake` `float` `nod` `none` |
+| `interruptible` | 否          | 是否允许被低优先级动作打断，默认 `false`                           |
 
 ---
 

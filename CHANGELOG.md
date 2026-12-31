@@ -10,5 +10,6 @@
 
 - 项目文档基线：README、产品需求、系统架构、数据库设计、设计规范、素材管线、开发规范、路线图。
 - 赞赏码与开源协议说明。
+- M1 工程脚手架：electron-vite 6 + React 19 + TypeScript 5.9 + Tailwind CSS 4、ESLint Flat Config、Prettier、Vitest、主进程/预加载/渲染进程基础骨架与 IPC 示例。
 
 [Unreleased]: https://github.com/zcs44944/xuying-pet/commits/main
