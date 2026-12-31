@@ -17,6 +17,15 @@ export const IPC_CHANNELS = {
 
   /** 切换托盘图标状态（正常 / 睡觉 / 开心 / 生气 / 委屈 / 后台隐藏） */
   traySetState: 'tray:set-state',
+
+  /** 读取桌宠状态快照（资料 / 心情 / 精力 / 饱腹） */
+  petGetSnapshot: 'pet:get-snapshot',
+  /** 投喂食物或饮品 */
+  petFeed: 'pet:feed',
+  /** 点击互动（恢复少量心情，带冷却） */
+  petInteract: 'pet:interact',
+  /** 切换并持久化当前服装 */
+  petSetCostume: 'pet:set-costume',
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]

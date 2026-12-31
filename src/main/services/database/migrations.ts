@@ -1,0 +1,65 @@
+/**
+ * 数据库迁移脚本。
+ * 版本号记录在 SQLite 的 `PRAGMA user_version` 中，启动时按版本顺序执行未应用的迁移。
+ * 约定：已发布的迁移不可修改，只能追加新版本。
+ */
+export interface Migration {
+  version: number
+  statements: readonly string[]
+}
+
+/** 当前默认时间戳（Unix 毫秒），用于迁移里的默认行 */
+const NOW_MS = "(CAST(strftime('%s', 'now') AS INTEGER) * 1000)"
+
+export const MIGRATIONS: readonly Migration[] = [
+  {
+    version: 1,
+    statements: [
+      // 桌宠资料（单行）
+      `CREATE TABLE IF NOT EXISTS pet_profile (
+        id              INTEGER PRIMARY KEY CHECK (id = 1),
+        pet_id          TEXT    NOT NULL DEFAULT 'xuying',
+        name            TEXT    NOT NULL DEFAULT '小颖',
+        owner_name      TEXT    NOT NULL DEFAULT '主人',
+        birthday        TEXT,
+        current_costume TEXT    NOT NULL DEFAULT 'daily',
+        created_at      INTEGER NOT NULL DEFAULT 0,
+        updated_at      INTEGER NOT NULL DEFAULT 0
+      )`,
+      // 状态（单行，0~100，保留两位小数）
+      `CREATE TABLE IF NOT EXISTS pet_status (
+        id           INTEGER PRIMARY KEY CHECK (id = 1),
+        mood         REAL    NOT NULL DEFAULT 80 CHECK (mood BETWEEN 0 AND 100),
+        energy       REAL    NOT NULL DEFAULT 90 CHECK (energy BETWEEN 0 AND 100),
+        fullness     REAL    NOT NULL DEFAULT 50 CHECK (fullness BETWEEN 0 AND 100),
+        last_tick_at INTEGER NOT NULL,
+        updated_at   INTEGER NOT NULL
+      )`,
+      // 库存与投喂统计（count = -1 表示无限）
+      `CREATE TABLE IF NOT EXISTS pet_inventory (
+        item_id      TEXT    PRIMARY KEY,
+        item_type    TEXT    NOT NULL CHECK (item_type IN ('drink', 'food', 'gift')),
+        count        INTEGER NOT NULL DEFAULT -1,
+        times_used   INTEGER NOT NULL DEFAULT 0,
+        last_used_at INTEGER
+      )`,
+      // 角色事件流水（仅追加）
+      `CREATE TABLE IF NOT EXISTS pet_events (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        type       TEXT    NOT NULL,
+        payload    TEXT    NOT NULL DEFAULT '{}',
+        created_at INTEGER NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_pet_events_type_time ON pet_events (type, created_at)`,
+      // 用户配置（键值对，value 为 JSON 字符串）
+      `CREATE TABLE IF NOT EXISTS user_settings (
+        key        TEXT    PRIMARY KEY,
+        value      TEXT    NOT NULL DEFAULT '{}',
+        updated_at INTEGER NOT NULL DEFAULT 0
+      )`,
+      // 默认行
+      `INSERT OR IGNORE INTO pet_profile (id, created_at, updated_at) VALUES (1, ${NOW_MS}, ${NOW_MS})`,
+      `INSERT OR IGNORE INTO pet_status (id, last_tick_at, updated_at) VALUES (1, ${NOW_MS}, ${NOW_MS})`,
+    ],
+  },
+]

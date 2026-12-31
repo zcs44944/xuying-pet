@@ -4,11 +4,15 @@ import { IPC_CHANNELS } from '@shared/ipc/channels'
 import {
   alwaysOnTopSchema,
   commitPetPositionSchema,
+  feedRequestSchema,
   movePetWindowSchema,
+  setCostumeSchema,
   trayStateSchema,
 } from '@shared/schemas'
 import type { AppInfo } from '@shared/types/app'
+import type { FeedOutcome, PetProfile, PetSnapshot } from '@shared/types/pet'
 import type { PetPosition, PetWindowState } from '@shared/types/pet-window'
+import { getPetService } from '../services/pet-service-instance'
 import { readPetWindowState } from '../services/window-state'
 import { refreshTrayMenu, setTrayState } from '../tray'
 import {
@@ -77,5 +81,29 @@ export function registerIpcHandlers(): void {
       throw new Error('无效的托盘状态')
     }
     return setTrayState(parsed.data)
+  })
+
+  ipcMain.handle(IPC_CHANNELS.petGetSnapshot, (): PetSnapshot => {
+    return getPetService().getSnapshot()
+  })
+
+  ipcMain.handle(IPC_CHANNELS.petFeed, (_event, payload: unknown): FeedOutcome => {
+    const parsed = feedRequestSchema.safeParse(payload)
+    if (!parsed.success) {
+      throw new Error('无效的喂食参数')
+    }
+    return getPetService().feed(parsed.data.itemId)
+  })
+
+  ipcMain.handle(IPC_CHANNELS.petInteract, (): PetSnapshot => {
+    return getPetService().interact()
+  })
+
+  ipcMain.handle(IPC_CHANNELS.petSetCostume, (_event, payload: unknown): PetProfile => {
+    const parsed = setCostumeSchema.safeParse(payload)
+    if (!parsed.success) {
+      throw new Error('无效的服装参数')
+    }
+    return getPetService().setCostume(parsed.data.costumeId)
   })
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { FEED_ITEM_IDS } from './data/feed-items'
 import { EFFECT_NAMES } from './types/character'
 import { TRAY_STATES } from './types/tray'
 
@@ -58,3 +59,13 @@ export const petWindowStateFileSchema = z.object({
 })
 
 export type PetWindowStateFile = z.infer<typeof petWindowStateFileSchema>
+
+/** 投喂请求 */
+export const feedRequestSchema = z.object({
+  itemId: z.enum(FEED_ITEM_IDS),
+})
+
+/** 切换服装请求 */
+export const setCostumeSchema = z.object({
+  costumeId: z.string().min(1).max(32),
+})

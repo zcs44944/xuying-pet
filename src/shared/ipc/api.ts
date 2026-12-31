@@ -1,4 +1,6 @@
+import type { FeedItemId } from '../data/feed-items'
 import type { AppInfo } from '../types/app'
+import type { FeedOutcome, PetProfile, PetSnapshot } from '../types/pet'
 import type { PetPosition, PetWindowState } from '../types/pet-window'
 import type { TrayState } from '../types/tray'
 
@@ -26,5 +28,17 @@ export interface XuyingApi {
   tray: {
     /** 切换托盘图标状态（后续由心情引擎 / 作息模块驱动） */
     setState: (state: TrayState) => Promise<TrayState>
+  }
+
+  /** 桌宠状态与互动（主进程为状态唯一来源，数据落 SQLite） */
+  pet: {
+    /** 读取状态快照（顺带结算到当前时间的衰减） */
+    getSnapshot: () => Promise<PetSnapshot>
+    /** 投喂一次食物或饮品，返回反馈与最新状态 */
+    feed: (itemId: FeedItemId) => Promise<FeedOutcome>
+    /** 点击互动：恢复少量心情（带冷却） */
+    interact: () => Promise<PetSnapshot>
+    /** 切换并持久化当前服装 */
+    setCostume: (costumeId: string) => Promise<PetProfile>
   }
 }

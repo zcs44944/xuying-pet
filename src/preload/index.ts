@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type { XuyingApi } from '@shared/ipc/api'
 import { IPC_CHANNELS } from '@shared/ipc/channels'
 import type { AppInfo } from '@shared/types/app'
+import type { FeedOutcome, PetProfile, PetSnapshot } from '@shared/types/pet'
 import type { PetPosition, PetWindowState } from '@shared/types/pet-window'
 import type { TrayState } from '@shared/types/tray'
 
@@ -28,6 +29,13 @@ const api: XuyingApi = {
   tray: {
     setState: (state: TrayState) =>
       ipcRenderer.invoke(IPC_CHANNELS.traySetState, state) as Promise<TrayState>,
+  },
+  pet: {
+    getSnapshot: () => ipcRenderer.invoke(IPC_CHANNELS.petGetSnapshot) as Promise<PetSnapshot>,
+    feed: (itemId) => ipcRenderer.invoke(IPC_CHANNELS.petFeed, { itemId }) as Promise<FeedOutcome>,
+    interact: () => ipcRenderer.invoke(IPC_CHANNELS.petInteract) as Promise<PetSnapshot>,
+    setCostume: (costumeId) =>
+      ipcRenderer.invoke(IPC_CHANNELS.petSetCostume, { costumeId }) as Promise<PetProfile>,
   },
 }
 
