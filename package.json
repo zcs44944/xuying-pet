@@ -28,7 +28,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "build:win": "pnpm build && electron-builder --win --config electron-builder.yml",
+    "build:win": "pnpm build && electron-builder --win --config electron-builder.yml --publish never",
     "postinstall": "electron-builder install-app-deps"
   },
   "dependencies": {

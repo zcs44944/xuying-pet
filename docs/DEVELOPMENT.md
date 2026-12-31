@@ -129,7 +129,7 @@ CI（`.github/workflows/build.yml`）：在 push / PR 时执行 lint、typecheck
 
 ## 6. 打包与发布
 
-- **本地打包**：`pnpm build:win`，产物输出到 `release/`（`XuyingPet-Setup-<version>.exe` 安装包、`XuyingPet-Portable-<version>.zip` 便携版、`win-unpacked/` 解包目录）；
+- **本地打包**：`pnpm build:win`（内置 `--publish never`，避免在打过 tag 的提交上触发 electron-builder 隐式发布），产物输出到 `release/`（`XuyingPet-Setup-<version>.exe` 安装包、`XuyingPet-Portable-<version>.zip` 便携版、`win-unpacked/` 解包目录）；
 - **打包配置**：`electron-builder.yml`。要点：
   - `files` 只打包 `out/**` 与 `package.json`；
   - `asarUnpack: node_modules/sql.js/**` 把 sql.js 解包到 `app.asar.unpacked`，保证 Electron 打包后能读取 `sql-wasm.wasm`；
