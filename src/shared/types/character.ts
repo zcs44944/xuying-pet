@@ -42,8 +42,13 @@ export type EffectName = (typeof EFFECT_NAMES)[number]
 
 /** 单个动作的播放定义 */
 export interface ActionDefinition {
-  /** 序列帧相对路径（相对角色目录）；缺省时沿用当前服装立绘并叠加程序化动效 */
+  /** 序列帧相对路径（相对角色目录）；缺省时按 `perCostume` 或当前服装立绘解析 */
   frames?: string[]
+  /**
+   * 是否按服装取专属姿态：true 时优先使用 `actions/<action>/<costume>.png`，
+   * 该服装没有对应姿态时回退到当前服装立绘并叠加程序化动效
+   */
+  perCostume?: boolean
   /** 帧率，默认 8 */
   fps?: number
   /** 是否循环；缺省时基态动作（idle）为 true，其他为 false */

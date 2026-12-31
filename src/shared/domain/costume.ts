@@ -2,10 +2,10 @@ import type { CostumeRecord, Season, WardrobeSnapshot } from '@shared/types/cost
 
 /** 各季节的推荐顺序（靠前的优先；只包含已解锁的服装） */
 export const SEASON_PREFERENCE: Record<Season, readonly string[]> = {
-  spring: ['floral', 'daily', 'maid', 'sporty'],
-  summer: ['sporty', 'daily', 'floral', 'maid'],
-  autumn: ['daily', 'maid', 'floral', 'sporty'],
-  winter: ['daily', 'maid', 'floral', 'sporty'],
+  spring: ['floral', 'tennis', 'daily', 'maid', 'yellow', 'sporty'],
+  summer: ['yellow', 'sporty', 'tennis', 'daily', 'floral', 'maid'],
+  autumn: ['tennis', 'daily', 'maid', 'floral', 'yellow', 'sporty'],
+  winter: ['daily', 'maid', 'floral', 'tennis', 'yellow', 'sporty'],
 }
 
 /**

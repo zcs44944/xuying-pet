@@ -6,43 +6,51 @@ const manifest: CharacterManifest = {
   schemaVersion: 1,
   id: 'test-pet',
   name: '测试角色',
-  version: '1.0.0',
+  version: '2.0.0',
   defaultCostume: 'daily',
   actions: {
     idle: {
-      frames: ['actions/idle/001.png'],
+      perCostume: true,
       loop: true,
       priority: 0,
       effect: 'breathe',
       durationMs: 3200,
     },
     wave: {
-      frames: ['actions/wave/001.png'],
+      perCostume: true,
       loop: true,
       priority: 3,
       effect: 'sway',
       durationMs: 1800,
     },
     sad: {
-      frames: ['actions/sad/001.png'],
+      perCostume: true,
       loop: true,
       priority: 2,
       effect: 'breathe',
       durationMs: 4200,
     },
     sleep: {
-      frames: ['actions/sleep/001.png'],
+      perCostume: true,
       loop: true,
       priority: 5,
       effect: 'breathe',
       durationMs: 4200,
     },
     surprised: {
-      frames: ['actions/surprised/001.png'],
+      perCostume: true,
       loop: true,
       priority: 6,
       effect: 'bounce',
       durationMs: 700,
+    },
+    music: {
+      frames: ['actions/music/001.png', 'actions/music/002.png', 'actions/music/003.png'],
+      fps: 10,
+      loop: true,
+      priority: 4,
+      effect: 'sway',
+      durationMs: 1000,
     },
     keyboard: {
       loop: true,
@@ -76,6 +84,7 @@ describe('AnimationEngine', () => {
     const snapshot = engine.getSnapshot()
     expect(snapshot.action).toBe('idle')
     expect(snapshot.imageUrl).toBe('asset://costumes/daily/001.png')
+    expect(snapshot.frameUrls).toEqual(['asset://costumes/daily/001.png'])
     expect(snapshot.effect).toBe('breathe')
     expect(snapshot.loop).toBe(true)
   })
@@ -84,7 +93,7 @@ describe('AnimationEngine', () => {
     expect(engine.request({ action: 'wave', once: true, restart: true })).toBe(true)
     expect(engine.getSnapshot().action).toBe('wave')
     expect(engine.getSnapshot().loop).toBe(false)
-    expect(engine.getSnapshot().imageUrl).toBe('asset://actions/wave/001.png')
+    expect(engine.getSnapshot().imageUrl).toBe('asset://actions/wave/daily.png')
 
     vi.advanceTimersByTime(1799)
     expect(engine.getSnapshot().action).toBe('wave')
@@ -122,15 +131,16 @@ describe('AnimationEngine', () => {
     warnSpy.mockRestore()
   })
 
-  it('换装在基态立即生效；非基态时回到基态后生效', () => {
+  it('换装立即刷新当前动作立绘（按服装取姿态）', () => {
     expect(engine.setCostume('maid')).toBe(true)
     expect(engine.getSnapshot().imageUrl).toBe('asset://costumes/maid/001.png')
     expect(engine.setCostume('not-exist')).toBe(false)
 
     engine.request({ action: 'wave', once: true })
-    expect(engine.getSnapshot().imageUrl).toBe('asset://actions/wave/001.png')
+    expect(engine.getSnapshot().imageUrl).toBe('asset://actions/wave/maid.png')
     engine.setCostume('daily')
-    expect(engine.getSnapshot().imageUrl).toBe('asset://actions/wave/001.png')
+    expect(engine.getSnapshot().action).toBe('wave')
+    expect(engine.getSnapshot().imageUrl).toBe('asset://actions/wave/daily.png')
 
     vi.advanceTimersByTime(1800)
     expect(engine.getSnapshot().action).toBe('idle')
@@ -170,6 +180,52 @@ describe('AnimationEngine', () => {
     expect(engine.request({ action: 'keyboard', loop: true, priority: 8 })).toBe(true)
     expect(engine.setCostume('maid')).toBe(true)
     expect(engine.getSnapshot().action).toBe('keyboard')
+    expect(engine.getSnapshot().imageUrl).toBe('asset://costumes/maid/001.png')
+  })
+
+  it('服装缺少该动作姿态时回退到当前服装立绘', () => {
+    const strictEngine = new AnimationEngine(manifest, (path) => {
+      if (path.startsWith('actions/') && !path.startsWith('actions/music/')) {
+        throw new Error(`缺少资源 ${path}`)
+      }
+      return `asset://${path}`
+    })
+    expect(strictEngine.request({ action: 'wave', once: true })).toBe(true)
+    expect(strictEngine.getSnapshot().imageUrl).toBe('asset://costumes/daily/001.png')
+    strictEngine.dispose()
+  })
+
+  it('多帧动作按 fps 轮播，切换帧不改变 token，且循环播放', () => {
+    const listener = vi.fn()
+    engine.subscribe(listener)
+    expect(engine.request({ action: 'music', loop: true })).toBe(true)
+    const start = engine.getSnapshot()
+    expect(start.frameUrls).toHaveLength(3)
+    expect(start.imageUrl).toBe('asset://actions/music/001.png')
+
+    vi.advanceTimersByTime(100)
+    expect(engine.getSnapshot().frameIndex).toBe(1)
+    expect(engine.getSnapshot().imageUrl).toBe('asset://actions/music/002.png')
+    expect(engine.getSnapshot().token).toBe(start.token)
+
+    vi.advanceTimersByTime(100)
+    expect(engine.getSnapshot().frameIndex).toBe(2)
+    vi.advanceTimersByTime(100)
+    expect(engine.getSnapshot().frameIndex).toBe(0)
+    expect(engine.getSnapshot().imageUrl).toBe('asset://actions/music/001.png')
+    expect(listener).toHaveBeenCalledTimes(4)
+
+    vi.advanceTimersByTime(1000)
+    expect(engine.getSnapshot().action).toBe('music')
+  })
+
+  it('序列帧动作不受换装影响（等回到基态再生效）', () => {
+    expect(engine.request({ action: 'music', loop: true })).toBe(true)
+    expect(engine.setCostume('maid')).toBe(true)
+    expect(engine.getSnapshot().action).toBe('music')
+    expect(engine.getSnapshot().imageUrl).toBe('asset://actions/music/001.png')
+
+    engine.resetToBase()
     expect(engine.getSnapshot().imageUrl).toBe('asset://costumes/maid/001.png')
   })
 })

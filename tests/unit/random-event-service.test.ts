@@ -51,15 +51,20 @@ describe('随机事件规则', () => {
 
   it('匹配完成条件', () => {
     const milkTea = findRandomEvent('milk-tea')
-    const music = findRandomEvent('music')
-    if (!milkTea || !music) {
+    const chat = findRandomEvent('chat')
+    if (!milkTea || !chat) {
       throw new Error('测试数据缺失')
     }
     expect(matchesRandomEventTrigger(milkTea, { kind: 'feed', itemId: 'bubble-tea' })).toBe(true)
     expect(matchesRandomEventTrigger(milkTea, { kind: 'feed', itemId: 'cake' })).toBe(false)
-    expect(matchesRandomEventTrigger(milkTea, { kind: 'music' })).toBe(false)
-    expect(matchesRandomEventTrigger(music, { kind: 'music' })).toBe(true)
-    expect(matchesRandomEventTrigger(music, { kind: 'chat' })).toBe(false)
+    expect(matchesRandomEventTrigger(milkTea, { kind: 'chat' })).toBe(false)
+    expect(matchesRandomEventTrigger(chat, { kind: 'chat' })).toBe(true)
+    expect(matchesRandomEventTrigger(chat, { kind: 'costume' })).toBe(false)
+  })
+
+  it('不再包含音乐类事件（项目不含音频 / 音乐功能）', () => {
+    expect(findRandomEvent('music')).toBeUndefined()
+    expect(RANDOM_EVENTS.map((event) => event.id)).not.toContain('music')
   })
 })
 
@@ -119,11 +124,13 @@ describe('RandomEventService', () => {
     const announceAt = new Date(2027, 0, 15, definition.announceHour, 5, 0).getTime()
     harness.setNow(announceAt)
     harness.service.tick(announceAt)
-    expect(harness.messages).toHaveLength(1)
-    expect(harness.messages[0]?.text).toContain(definition.text)
-    expect(harness.messages[0]?.action).toBe(definition.action)
+    // 当天可能同时有另一个事件在同一小时发布，这里只校验当前事件本身
+    const ownAnnouncements = (): ReminderMessage[] =>
+      harness.messages.filter((message) => message.text.includes(definition.text))
+    expect(ownAnnouncements()).toHaveLength(1)
+    expect(ownAnnouncements()[0]?.action).toBe(definition.action)
     harness.service.tick(announceAt)
-    expect(harness.messages).toHaveLength(1)
+    expect(ownAnnouncements()).toHaveLength(1)
 
     const moodBefore = harness.pet.getSnapshot().status.mood
     const activity: RandomEventActivity =

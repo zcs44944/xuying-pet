@@ -1,12 +1,16 @@
 import type { AnimationRequestPayload } from '@shared/events'
-import type { CharacterManifest, EffectName } from '@shared/types/character'
+import type { ActionDefinition, CharacterManifest, EffectName } from '@shared/types/character'
 
 /** 动画引擎当前对外的快照（渲染层据此绘制角色） */
 export interface AnimationSnapshot {
   /** 当前动作名 */
   action: string
-  /** 立绘 / 序列帧首帧的资源 URL */
+  /** 当前帧的资源 URL（序列帧会随时间推进；单帧动作恒定） */
   imageUrl: string
+  /** 全部帧的资源 URL（单帧动作长度为 1） */
+  frameUrls: string[]
+  /** 当前帧下标 */
+  frameIndex: number
   /** 叠加的程序化动效 */
   effect: EffectName
   /** 是否循环 */
@@ -15,7 +19,7 @@ export interface AnimationSnapshot {
   durationMs: number
   /** 动作优先级 0~9 */
   priority: number
-  /** 每次切换递增，用作 React key 重放 CSS 动效 */
+  /** 每次切换动作递增，用作 React key 重放 CSS 动效；同动作内切帧不递增 */
   token: number
 }
 
@@ -27,14 +31,17 @@ export type AssetResolver = (relativePath: string) => string
 
 const BASE_ACTION = 'idle'
 const DEFAULT_DURATION_MS = 2000
+const DEFAULT_FPS = 8
 
 /**
  * 动作状态机。
  * - 基态为 `idle`，其余动作按优先级争夺播放权；
  * - `once`（非循环）动作播放结束后自动回到 `idle`；
  * - 循环动作保持到被更高或同优先级动作打断 / 显式回到基态；
- * - 基态立绘取当前服装的 `image`，其余动作优先取动作自身帧；
- * - 未提供帧的动作（如 BongoCat 敲击 / 鼠标跟随 / 伸展）沿用当前服装立绘并叠加程序化动效。
+ * - 立绘解析优先级：动作自身的 `frames`（真正的序列帧，如吉他）→
+ *   当前服装的动作专属姿态 `actions/<action>/<costume>.png`（`perCostume` 动作）→
+ *   当前服装的 `idle` 立绘（无专属姿态时回退，叠加程序化动效）。
+ * - 多帧动作按 `fps` 轮播（如吉他 6 帧）；同动作内切帧不改变 `token`，避免重放 CSS 动效。
  */
 export class AnimationEngine {
   private readonly manifest: CharacterManifest
@@ -42,7 +49,8 @@ export class AnimationEngine {
   private readonly listeners = new Set<AnimationListener>()
   private costumeId: string
   private current: AnimationSnapshot
-  private timer: ReturnType<typeof setTimeout> | null = null
+  private endTimer: ReturnType<typeof setTimeout> | null = null
+  private frameTimer: ReturnType<typeof setInterval> | null = null
   private token = 0
 
   constructor(manifest: CharacterManifest, resolveAsset: AssetResolver, initialCostume?: string) {
@@ -108,7 +116,8 @@ export class AnimationEngine {
   }
 
   /**
-   * 切换服装；若当前处于基态则立即换装显示，否则回到基态时生效。
+   * 切换服装：`idle` / 按服装取姿态的动作 / 程序化特效动作都会立即换成新服装的立绘；
+   * 真正的序列帧动作（如吉他）不受服装影响，回到基态后生效。
    *
    * @returns 服装不存在时返回 false
    */
@@ -122,8 +131,7 @@ export class AnimationEngine {
     this.costumeId = costumeId
     const currentAction = this.current.action
     const currentDefinition = this.manifest.actions[currentAction]
-    const usesCostumeArt = currentAction === BASE_ACTION || !currentDefinition?.frames?.length
-    if (usesCostumeArt) {
+    if (!currentDefinition?.frames?.length) {
       this.apply(
         this.buildSnapshot(
           currentAction,
@@ -146,12 +154,36 @@ export class AnimationEngine {
 
   /** 释放定时器与订阅（组件卸载 / 测试清理时调用） */
   dispose(): void {
-    this.clearTimer()
+    this.clearTimers()
     this.listeners.clear()
   }
 
   private getDuration(action: string): number {
     return this.manifest.actions[action]?.durationMs ?? DEFAULT_DURATION_MS
+  }
+
+  /** 尝试解析资源，缺失时返回 null 而不是抛错（用于按服装姿态的回退） */
+  private tryResolve(relativePath: string): string | null {
+    try {
+      return this.resolveAsset(relativePath)
+    } catch {
+      return null
+    }
+  }
+
+  /** 计算动作需要展示的帧路径列表（见类注释里的解析优先级） */
+  private resolveFramePaths(action: string, definition: ActionDefinition): string[] {
+    if (definition.frames?.length) {
+      return [...definition.frames]
+    }
+    if (action !== BASE_ACTION && definition.perCostume) {
+      const costumed = `actions/${action}/${this.costumeId}.png`
+      if (this.tryResolve(costumed)) {
+        return [costumed]
+      }
+    }
+    const costumeImage = this.manifest.costumes[this.costumeId]?.image
+    return costumeImage ? [costumeImage] : []
   }
 
   private buildSnapshot(
@@ -164,20 +196,18 @@ export class AnimationEngine {
     if (!definition) {
       throw new Error(`未知动作: ${action}`)
     }
-    let imagePath: string | undefined
-    if (action === BASE_ACTION) {
-      imagePath = this.manifest.costumes[this.costumeId]?.image
-    }
-    imagePath ??= definition.frames?.[0]
-    // 无专属帧的动作（程序化特效类）回退到当前服装立绘
-    imagePath ??= this.manifest.costumes[this.costumeId]?.image
-    if (!imagePath) {
+    const framePaths = this.resolveFramePaths(action, definition)
+    const first = framePaths[0]
+    if (!first) {
       throw new Error(`动作 ${action} 缺少可用素材`)
     }
+    const frameUrls = framePaths.map((path) => this.resolveAsset(path))
     this.token += 1
     return {
       action,
-      imageUrl: this.resolveAsset(imagePath),
+      imageUrl: frameUrls[0] ?? this.resolveAsset(first),
+      frameUrls,
+      frameIndex: 0,
       effect: definition.effect ?? 'none',
       loop,
       durationMs,
@@ -187,23 +217,51 @@ export class AnimationEngine {
   }
 
   private apply(snapshot: AnimationSnapshot): void {
-    this.clearTimer()
+    this.clearTimers()
     this.current = snapshot
+    const fps = this.manifest.actions[snapshot.action]?.fps ?? DEFAULT_FPS
+    if (snapshot.frameUrls.length > 1) {
+      this.frameTimer = setInterval(
+        () => {
+          this.advanceFrame(snapshot.frameUrls.length)
+        },
+        Math.max(16, Math.round(1000 / fps)),
+      )
+    }
     if (!snapshot.loop) {
-      this.timer = setTimeout(() => {
-        this.timer = null
+      this.endTimer = setTimeout(() => {
+        this.endTimer = null
         this.resetToBase()
       }, snapshot.durationMs)
     }
+    this.notify(snapshot)
+  }
+
+  /** 推进序列帧（不回退、不改变 token，只更新当前帧） */
+  private advanceFrame(frameCount: number): void {
+    const nextIndex = (this.current.frameIndex + 1) % frameCount
+    const url = this.current.frameUrls[nextIndex]
+    if (!url) {
+      return
+    }
+    this.current = { ...this.current, frameIndex: nextIndex, imageUrl: url }
+    this.notify(this.current)
+  }
+
+  private notify(snapshot: AnimationSnapshot): void {
     for (const listener of [...this.listeners]) {
       listener(snapshot)
     }
   }
 
-  private clearTimer(): void {
-    if (this.timer !== null) {
-      clearTimeout(this.timer)
-      this.timer = null
+  private clearTimers(): void {
+    if (this.endTimer !== null) {
+      clearTimeout(this.endTimer)
+      this.endTimer = null
+    }
+    if (this.frameTimer !== null) {
+      clearInterval(this.frameTimer)
+      this.frameTimer = null
     }
   }
 }

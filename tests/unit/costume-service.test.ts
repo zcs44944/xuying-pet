@@ -29,7 +29,14 @@ describe('服装迁移数据', () => {
   it('迁移 v2 写入 4 套默认服装', async () => {
     const { db } = await createService()
     const costumes = new PetCostumesRepository(db).list()
-    expect(costumes.map((costume) => costume.id)).toEqual(['daily', 'maid', 'floral', 'sporty'])
+    expect(costumes.map((costume) => costume.id)).toEqual([
+      'daily',
+      'maid',
+      'floral',
+      'yellow',
+      'sporty',
+      'tennis',
+    ])
     expect(costumes.every((costume) => costume.unlocked)).toBe(true)
     expect(costumes.every((costume) => !costume.favorite)).toBe(true)
     expect(costumes.find((costume) => costume.id === 'floral')).toMatchObject({
@@ -56,7 +63,7 @@ describe('CostumeService.getWardrobe', () => {
     setNow(new Date(2027, 6, 15, 10, 0, 0).getTime())
     const summer = service.getWardrobe()
     expect(summer.season).toBe('summer')
-    expect(summer.recommendedCostumeId).toBe('sporty')
+    expect(summer.recommendedCostumeId).toBe('yellow')
     db.close()
   })
 })

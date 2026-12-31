@@ -2,10 +2,10 @@ import type { ActionName } from '@shared/types/character'
 
 /** 随机事件的完成触发条件 */
 export type RandomEventTrigger =
-  { kind: 'feed'; itemId: string } | { kind: 'music' } | { kind: 'costume' } | { kind: 'chat' }
+  { kind: 'feed'; itemId: string } | { kind: 'costume' } | { kind: 'chat' }
 
 /** 用户行为（用于匹配随机事件完成条件） */
-export type RandomEventActivityKind = 'feed' | 'music' | 'costume' | 'chat'
+export type RandomEventActivityKind = 'feed' | 'costume' | 'chat'
 
 export interface RandomEventActivity {
   kind: RandomEventActivityKind
@@ -62,16 +62,6 @@ export const RANDOM_EVENTS: readonly RandomEventDefinition[] = [
     action: 'happy',
     announceHour: 15,
     trigger: { kind: 'feed', itemId: 'strawberry' },
-  },
-  {
-    id: 'music',
-    text: '今天想听歌～',
-    hint: '点菜单里的「音乐」陪我摇一会儿？',
-    completedText: '跟着音乐晃起来真开心～',
-    reward: 3,
-    action: 'music',
-    announceHour: 11,
-    trigger: { kind: 'music' },
   },
   {
     id: 'new-costume',

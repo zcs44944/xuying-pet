@@ -27,6 +27,7 @@ export const characterManifestSchema = z.object({
       z.string(),
       z.object({
         frames: z.array(z.string()).optional(),
+        perCostume: z.boolean().optional(),
         fps: z.number().positive().max(60).optional(),
         loop: z.boolean().optional(),
         priority: z.number().int().min(0).max(9).optional(),
@@ -211,6 +212,6 @@ export const festivalCopySchema = z.object({
 
 /** 随机事件完成上报 */
 export const randomEventActivitySchema = z.object({
-  kind: z.enum(['feed', 'music', 'costume', 'chat']),
+  kind: z.enum(['feed', 'costume', 'chat']),
   itemId: z.string().min(1).max(40).optional(),
 })

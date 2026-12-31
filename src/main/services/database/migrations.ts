@@ -128,4 +128,17 @@ export const MIGRATIONS: readonly Migration[] = [
       )`,
     ],
   },
+  {
+    version: 4,
+    statements: [
+      // 新增两套服装（与 manifest.json 的 costumes 键一致）：夏日黄裙 / 校园百褶裙
+      `INSERT OR IGNORE INTO pet_costumes
+        (id, name, category, season, unlocked, favorite, wear_count, sort_order)
+       VALUES
+        ('yellow', '夏日黄裙',   'season', 'summer', 1, 0, 0, 3),
+        ('tennis', '校园百褶裙', 'daily',  'spring', 1, 0, 0, 5)`,
+      // 把原「运动」(sort_order=3) 顺延到校园百褶裙之后
+      `UPDATE pet_costumes SET sort_order = 4 WHERE id = 'sporty'`,
+    ],
+  },
 ]
