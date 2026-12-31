@@ -1,0 +1,51 @@
+appId: com.zcs44944.xuying-pet
+productName: 小颖桌宠
+executableName: xuying-pet
+copyright: Copyright © 2026 zcs44944
+
+directories:
+  buildResources: resources
+  output: release
+
+files:
+  - out/**
+  - package.json
+
+# sql.js 的 wasm 需要从真实磁盘读取：解包到 asar 外
+# （Electron 会自动把 asar 内对应路径重定向到 app.asar.unpacked）
+asarUnpack:
+  - node_modules/sql.js/**
+
+extraResources:
+  - from: resources
+    to: .
+    filter:
+      - icon.ico
+      - icon.png
+      - tray/**
+
+# 默认产物名（zip 便携版）；NSIS 安装包在 nsis.artifactName 覆盖
+artifactName: XuyingPet-Portable-${version}.${ext}
+
+win:
+  icon: resources/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: zip
+      arch:
+        - x64
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: 小颖桌宠
+  uninstallDisplayName: 小颖桌宠
+  deleteAppDataOnUninstall: false
+  installerLanguages:
+    - zh_CN
+  artifactName: XuyingPet-Setup-${version}.${ext}

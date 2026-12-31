@@ -6,7 +6,11 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-31
+
 ### Added
+
+- M10 打包发布：`electron-builder.yml`（Windows x64 NSIS 安装包 `XuyingPet-Setup-<version>.exe` + 免安装便携版 `XuyingPet-Portable-<version>.zip`，应用图标 `resources/icon.ico`，`asarUnpack` 解包 `sql.js` 以便读取 wasm，`extraResources` 复制托盘图标）；`.github/workflows/build.yml`（push / PR 执行 lint、typecheck、单测并构建安装包，推送 `v*` 标签自动创建 GitHub Release 上传安装包与便携版）；版本号定为 `0.1.0`。
 
 - M9 数据管理：`DataService` 实现备份（导出整库字节写入 `userData/backups/xuying-pet-YYYYMMDD-HHmmss.db`，最多保留 7 份，启动时最近 24 小时无备份则自动备份）、恢复（备份文件名白名单 + SQLite 文件头与版本校验，`AppDatabase.replaceWith` 整库热替换并落盘，失败时保持原数据不变）、配置导出 / 导入（Zod 校验，覆盖基础设置、外观、心情喂养参数、服装收藏与当前服装，不含养成数值）；新增 IPC `data:get-overview/create-backup/restore-backup/export-config/import-config`（导出 / 导入走系统文件对话框）；配置中心「数据管理」页真实可用（本地数据概览、立即备份、备份列表与二次确认恢复、导出 / 导入配置）；新增 12 个单元测试（累计 130 个）。
 
@@ -24,4 +28,5 @@
 - 赞赏码与开源协议说明。
 - M1 工程脚手架：electron-vite 6 + React 19 + TypeScript 5.9 + Tailwind CSS 4、ESLint Flat Config、Prettier、Vitest、主进程/预加载/渲染进程基础骨架与 IPC 示例。
 
-[Unreleased]: https://github.com/zcs44944/xuying-pet/commits/main
+[Unreleased]: https://github.com/zcs44944/xuying-pet/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/zcs44944/xuying-pet/releases/tag/v0.1.0

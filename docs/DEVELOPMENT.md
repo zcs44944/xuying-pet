@@ -115,7 +115,7 @@ pnpm test        # Vitest
 pnpm build       # electron-vite build
 ```
 
-CI（`.github/workflows/ci.yml`）：在 push / PR 时执行以上四项。
+CI（`.github/workflows/build.yml`）：在 push / PR 时执行 lint、typecheck、test，并构建 Windows 安装包。
 
 ---
 
@@ -124,3 +124,20 @@ CI（`.github/workflows/ci.yml`）：在 push / PR 时执行以上四项。
 1. 定义事件与类型（`shared/`）→ 2. 写纯函数核心与单测（`core/`）→ 3. 写模块（`modules/`）→ 4. 接 UI → 5. 补 e2e / 手动验证。
 
 新增功能时先回答：**它订阅什么事件、发出什么事件、依赖哪个服务**，再写代码。
+
+---
+
+## 6. 打包与发布
+
+- **本地打包**：`pnpm build:win`，产物输出到 `release/`（`XuyingPet-Setup-<version>.exe` 安装包、`XuyingPet-Portable-<version>.zip` 便携版、`win-unpacked/` 解包目录）；
+- **打包配置**：`electron-builder.yml`。要点：
+  - `files` 只打包 `out/**` 与 `package.json`；
+  - `asarUnpack: node_modules/sql.js/**` 把 sql.js 解包到 `app.asar.unpacked`，保证 Electron 打包后能读取 `sql-wasm.wasm`；
+  - `extraResources` 把 `resources/tray/**`、`icon.ico`、`icon.png` 复制到 `process.resourcesPath`，与 `getResourcePath()` 约定一致；
+  - `artifactsName`：安装包 `XuyingPet-Setup-${version}.exe`，便携版 `XuyingPet-Portable-${version}.zip`。
+- **CI 构建**：`.github/workflows/build.yml` 在 push / PR 时跑 lint + typecheck + test 并构建 Windows 产物并上传 artifact；
+- **发版流程**：
+  1. 更新 `package.json` 版本号与 `CHANGELOG.md`（把 `Unreleased` 改为 `[x.y.z] - 日期`）；
+  2. 提交并推送 `main`；
+  3. 打标签并推送：`git tag vX.Y.Z && git push origin vX.Y.Z`；
+  4. 工作流检测到 `v*` 标签后会自动构建并创建 GitHub Release，附上安装包与便携版。

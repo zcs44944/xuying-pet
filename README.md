@@ -4,11 +4,11 @@
 
 **一个会陪你上班、提醒你带伞、记得你生日的 Q 版桌面女友桌宠**
 
-[![Electron](https://img.shields.io/badge/Electron-38-47848F?logo=electron&logoColor=white)](https://www.electronjs.org/)
+[![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)](https://www.electronjs.org/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
-[![SQLite](https://img.shields.io/badge/SQLite-better--sqlite3-003B57?logo=sqlite&logoColor=white)](https://github.com/WiseLibs/better-sqlite3)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
+[![SQLite](https://img.shields.io/badge/SQLite-sql.js%20WASM-003B57?logo=sqlite&logoColor=white)](https://github.com/sql-js/sql.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)](./README.md)
 
@@ -34,11 +34,13 @@
 
 **设计原则**：纯本地规则引擎驱动（不依赖任何大模型即可完整运行）、模块事件解耦、素材与逻辑分离、默认保护隐私。
 
+> **当前进度（v0.1.0）**：透明桌宠窗口、动画引擎、喂食互动、心情养成、换装间、配置中心、数据备份与配置导入导出均已可用；上方列表中的 BongoCat 键鼠跟随、天气、节日、生日与提醒为 V2.0 规划，见 [ROADMAP](./docs/ROADMAP.md)。
+
 ---
 
 ## 预览
 
-> 🚧 实际运行截图与演示 GIF 将在各阶段开发完成后补充到下方（见 [ROADMAP](./docs/ROADMAP.md)）。
+> 🚧 实际运行截图与演示 GIF 正在补充中（v0.1.0 已发布，见 [ROADMAP](./docs/ROADMAP.md)）。
 
 <!-- SCREENSHOT:START -->
 <!-- 截图占位：桌面悬浮窗 / 快捷交互菜单 / 配置中心 / BongoCat 模式 / 天气提醒 / 换装页 -->
@@ -90,6 +92,17 @@ _截图施工中…_
 ---
 
 ## 快速开始
+
+### 下载安装（普通用户）
+
+前往 [Releases](https://github.com/zcs44944/xuying-pet/releases) 下载最新版本：
+
+| 文件                           | 说明                                                               |
+| ------------------------------ | ------------------------------------------------------------------ |
+| `XuyingPet-Setup-x.y.z.exe`    | Windows 安装程序（推荐，可选安装目录、创建桌面与开始菜单快捷方式） |
+| `XuyingPet-Portable-x.y.z.zip` | 免安装便携版，解压后运行 `xuying-pet.exe`                          |
+
+> 安装包暂未做代码签名，首次运行若出现 SmartScreen 提示，点「更多信息 → 仍要运行」即可。
 
 ### 环境要求
 
@@ -173,7 +186,7 @@ xuying-pet/
 
 ## 路线图
 
-- **V1.0 基础桌宠版**：透明桌宠窗口、动画引擎、喂食、换装、心情养成、配置中心、Windows 安装包
+- **V1.0 基础桌宠版（v0.1.0 已发布）**：透明桌宠窗口、动画引擎、喂食、换装、心情养成、配置中心、数据备份、Windows 安装包
 - **V2.0 智能生活版**：BongoCat 键鼠跟随、天气管家、节日节气、生日纪念日、整点报时与提醒
 - **V3.0 开源生态版**：`.petpack` 资源包、主题与服装包、插件接口、更多角色、跨平台探索
 
