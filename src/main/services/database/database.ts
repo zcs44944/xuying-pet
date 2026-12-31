@@ -7,10 +7,29 @@ export type SqlParam = SqlValue
 
 let sqlJsPromise: Promise<SqlJsStatic> | null = null
 
+const SQLITE_HEADER = 'SQLite format 3\u0000'
+const LATEST_SCHEMA_VERSION = MIGRATIONS.reduce(
+  (max, migration) => Math.max(max, migration.version),
+  0,
+)
+
 /** 懒加载 sql.js（WASM）运行时；wasm 文件由 sql.js 自行从同目录定位 */
 function loadSqlJs(): Promise<SqlJsStatic> {
   sqlJsPromise ??= initSqlJs()
   return sqlJsPromise
+}
+
+/** 判断字节内容是否为 SQLite 数据库文件（校验文件头魔数） */
+function isSqliteFile(bytes: Uint8Array): boolean {
+  if (bytes.length < SQLITE_HEADER.length) {
+    return false
+  }
+  for (let index = 0; index < SQLITE_HEADER.length; index += 1) {
+    if (bytes[index] !== SQLITE_HEADER.charCodeAt(index)) {
+      return false
+    }
+  }
+  return true
 }
 
 /**
@@ -21,12 +40,14 @@ function loadSqlJs(): Promise<SqlJsStatic> {
  * - 迁移使用 `PRAGMA user_version` 版本号顺序执行。
  */
 export class AppDatabase {
-  private readonly db: SqlJsDatabase
+  private readonly SQL: SqlJsStatic
+  private db: SqlJsDatabase
   private readonly filePath: string | null
   private inTransaction = false
   private closed = false
 
-  private constructor(db: SqlJsDatabase, filePath: string | null) {
+  private constructor(SQL: SqlJsStatic, db: SqlJsDatabase, filePath: string | null) {
+    this.SQL = SQL
     this.db = db
     this.filePath = filePath
   }
@@ -41,7 +62,7 @@ export class AppDatabase {
     const db = existsSync(filePath)
       ? new SQL.Database(new Uint8Array(readFileSync(filePath)))
       : new SQL.Database()
-    const instance = new AppDatabase(db, filePath)
+    const instance = new AppDatabase(SQL, db, filePath)
     instance.migrate()
     instance.persist()
     return instance
@@ -50,16 +71,54 @@ export class AppDatabase {
   /** 打开内存数据库（单元测试用，不落盘） */
   static async openInMemory(): Promise<AppDatabase> {
     const SQL = await loadSqlJs()
-    const instance = new AppDatabase(new SQL.Database(), null)
+    const instance = new AppDatabase(SQL, new SQL.Database(), null)
     instance.migrate()
     return instance
   }
 
+  /** 数据库文件路径（内存数据库返回 null） */
+  getFilePath(): string | null {
+    return this.filePath
+  }
+
+  /** 导出整库字节（用于备份） */
+  exportBytes(): Uint8Array {
+    return this.db.export()
+  }
+
+  /**
+   * 用备份字节整体替换当前数据库（恢复备份）并原子落盘。
+   * 校验失败时保持原数据库不变。
+   */
+  replaceWith(bytes: Uint8Array): void {
+    if (this.closed) {
+      throw new Error('数据库已关闭')
+    }
+    if (!isSqliteFile(bytes)) {
+      throw new Error('备份文件不是有效的 SQLite 数据库')
+    }
+    const next = new this.SQL.Database(bytes)
+    const nextVersion = readUserVersion(next)
+    if (nextVersion > LATEST_SCHEMA_VERSION) {
+      next.close()
+      throw new Error('备份来自更高版本的应用，无法恢复')
+    }
+    const previous = this.db
+    this.db = next
+    try {
+      this.migrate()
+      this.persist()
+    } catch (error) {
+      this.db = previous
+      next.close()
+      throw error
+    }
+    previous.close()
+  }
+
   /** 当前迁移版本号 */
   get userVersion(): number {
-    const result = this.db.exec('PRAGMA user_version')
-    const value = result[0]?.values[0]?.[0]
-    return typeof value === 'number' ? value : 0
+    return readUserVersion(this.db)
   }
 
   /** 执行写语句（事务中不会立即落盘，提交时统一落盘） */
@@ -162,4 +221,11 @@ export class AppDatabase {
       throw error
     }
   }
+}
+
+/** 读取数据库的 user_version */
+function readUserVersion(db: SqlJsDatabase): number {
+  const result = db.exec('PRAGMA user_version')
+  const value = result[0]?.values[0]?.[0]
+  return typeof value === 'number' ? value : 0
 }

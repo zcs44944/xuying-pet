@@ -58,6 +58,17 @@ export const IPC_CHANNELS = {
   appOpenExternal: 'app:open-external',
   /** 主进程 -> 渲染进程：桌宠资料已更新（配置中心修改后通知桌宠窗口） */
   petProfileUpdated: 'pet:profile-updated',
+
+  /** 读取数据管理概览（数据库信息与备份列表） */
+  dataGetOverview: 'data:get-overview',
+  /** 立即创建一份数据库备份 */
+  dataCreateBackup: 'data:create-backup',
+  /** 用指定备份恢复数据库 */
+  dataRestoreBackup: 'data:restore-backup',
+  /** 导出配置 JSON（弹出保存对话框） */
+  dataExportConfig: 'data:export-config',
+  /** 导入配置 JSON（弹出打开对话框） */
+  dataImportConfig: 'data:import-config',
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]

@@ -1,6 +1,7 @@
 import type { FeedItemId } from '../data/feed-items'
 import type { AppInfo } from '../types/app'
 import type { WardrobeSnapshot } from '../types/costume'
+import type { DataOverview, ExportConfigResult, ImportConfigResult } from '../types/data'
 import type { FeedOutcome, PetSnapshot } from '../types/pet'
 import type { PetPosition, PetWindowState } from '../types/pet-window'
 import type {
@@ -92,6 +93,20 @@ export interface XuyingApi {
     saveAppearance: (value: AppearanceSettings) => Promise<SettingsSnapshot>
     /** 保存心情 / 喂养参数 */
     savePetTuning: (value: PetTuningSettings) => Promise<SettingsSnapshot>
+  }
+
+  /** 数据管理：备份 / 恢复 / 配置导入导出 */
+  data: {
+    /** 读取数据管理概览 */
+    getOverview: () => Promise<DataOverview>
+    /** 立即创建一份备份并返回最新概览 */
+    createBackup: () => Promise<DataOverview>
+    /** 用指定备份恢复数据库并返回最新概览 */
+    restoreBackup: (fileName: string) => Promise<DataOverview>
+    /** 弹出保存对话框导出配置 JSON */
+    exportConfig: () => Promise<ExportConfigResult>
+    /** 弹出打开对话框导入配置 JSON */
+    importConfig: () => Promise<ImportConfigResult>
   }
 
   /** 用系统浏览器打开外部链接（仅允许项目 GitHub 地址） */

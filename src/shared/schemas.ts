@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { FEED_ITEM_IDS } from './data/feed-items'
+import { CONFIG_SCHEMA_VERSION } from './types/data'
 import { EFFECT_NAMES } from './types/character'
 import { APPEARANCE_LIMITS, DECAY_SPEEDS, FULLNESS_LIMIT_RANGE } from './types/settings'
 import { TRAY_STATES } from './types/tray'
@@ -95,3 +96,24 @@ export const externalUrlSchema = z
   .string()
   .url()
   .refine((value) => value.startsWith('https://github.com/zcs44944/'), '仅允许打开项目 GitHub 链接')
+
+/** 配置导出文件校验（导入时使用） */
+export const configExportSchema = z.object({
+  schemaVersion: z.literal(CONFIG_SCHEMA_VERSION),
+  app: z.literal('xuying-pet'),
+  exportedAt: z.number(),
+  settings: z.object({
+    basic: basicSettingsSchema,
+    appearance: appearanceSettingsSchema,
+    petTuning: petTuningSchema,
+  }),
+  costumes: z.object({
+    currentCostumeId: z.string().min(1).max(32),
+    favorites: z.array(z.string().min(1).max(32)).max(64),
+  }),
+})
+
+/** 恢复备份请求（仅允许备份文件名，禁止路径分隔符） */
+export const restoreBackupSchema = z.object({
+  fileName: z.string().regex(/^xuying-pet-\d{8}-\d{6}\.db$/, '无效的备份文件名'),
+})

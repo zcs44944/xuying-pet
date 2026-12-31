@@ -142,3 +142,30 @@ describe('磁盘持久化', () => {
     db.close()
   })
 })
+
+describe('备份字节替换', () => {
+  it('导出字节后可整体替换回备份时刻的数据', async () => {
+    const db = await AppDatabase.openInMemory()
+    const repo = new PetStatusRepository(db)
+    repo.save({ mood: 55, energy: 60, fullness: 70, lastTickAt: 1, updatedAt: 1 })
+    const snapshot = db.exportBytes()
+
+    repo.save({ mood: 10, energy: 20, fullness: 30, lastTickAt: 2, updatedAt: 2 })
+    expect(repo.get().mood).toBe(10)
+
+    db.replaceWith(snapshot)
+    expect(repo.get().mood).toBe(55)
+    db.close()
+  })
+
+  it('非法内容抛出异常且原数据不受影响', async () => {
+    const db = await AppDatabase.openInMemory()
+    const repo = new PetStatusRepository(db)
+    repo.save({ mood: 66, energy: 60, fullness: 70, lastTickAt: 1, updatedAt: 1 })
+    expect(() => db.replaceWith(new Uint8Array([1, 2, 3, 4]))).toThrow(
+      '备份文件不是有效的 SQLite 数据库',
+    )
+    expect(repo.get().mood).toBe(66)
+    db.close()
+  })
+})

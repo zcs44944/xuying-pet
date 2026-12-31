@@ -3,6 +3,7 @@ import type { CostumeChangedPayload, XuyingApi } from '@shared/ipc/api'
 import { IPC_CHANNELS } from '@shared/ipc/channels'
 import type { AppInfo } from '@shared/types/app'
 import type { WardrobeSnapshot } from '@shared/types/costume'
+import type { DataOverview, ExportConfigResult, ImportConfigResult } from '@shared/types/data'
 import type { FeedOutcome, PetSnapshot } from '@shared/types/pet'
 import type { PetPosition, PetWindowState } from '@shared/types/pet-window'
 import type {
@@ -87,6 +88,16 @@ const api: XuyingApi = {
       ipcRenderer.invoke(IPC_CHANNELS.settingsSaveAppearance, value) as Promise<SettingsSnapshot>,
     savePetTuning: (value: PetTuningSettings) =>
       ipcRenderer.invoke(IPC_CHANNELS.settingsSavePetTuning, value) as Promise<SettingsSnapshot>,
+  },
+  data: {
+    getOverview: () => ipcRenderer.invoke(IPC_CHANNELS.dataGetOverview) as Promise<DataOverview>,
+    createBackup: () => ipcRenderer.invoke(IPC_CHANNELS.dataCreateBackup) as Promise<DataOverview>,
+    restoreBackup: (fileName) =>
+      ipcRenderer.invoke(IPC_CHANNELS.dataRestoreBackup, { fileName }) as Promise<DataOverview>,
+    exportConfig: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.dataExportConfig) as Promise<ExportConfigResult>,
+    importConfig: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.dataImportConfig) as Promise<ImportConfigResult>,
   },
   openExternal: (url) => ipcRenderer.invoke(IPC_CHANNELS.appOpenExternal, url) as Promise<void>,
 }

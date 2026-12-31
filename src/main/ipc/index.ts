@@ -1,4 +1,14 @@
-import { app, ipcMain, shell } from 'electron'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  shell,
+  type OpenDialogOptions,
+  type SaveDialogOptions,
+} from 'electron'
 import { APP_NAME, APP_NAME_EN } from '@shared/constants'
 import { IPC_CHANNELS } from '@shared/ipc/channels'
 import {
@@ -11,14 +21,16 @@ import {
   feedRequestSchema,
   movePetWindowSchema,
   petTuningSchema,
+  restoreBackupSchema,
   trayStateSchema,
 } from '@shared/schemas'
 import type { AppInfo } from '@shared/types/app'
 import type { WardrobeSnapshot } from '@shared/types/costume'
+import type { DataOverview, ExportConfigResult, ImportConfigResult } from '@shared/types/data'
 import type { FeedOutcome, PetSnapshot } from '@shared/types/pet'
 import type { PetPosition, PetWindowState } from '@shared/types/pet-window'
 import type { SettingsSnapshot } from '@shared/types/settings'
-import { getCostumeService, getPetService, getSettingsService } from '../services'
+import { getCostumeService, getDataService, getPetService, getSettingsService } from '../services'
 import { readPetWindowState } from '../services/window-state'
 import { refreshTrayMenu, setTrayState } from '../tray'
 import {
@@ -36,6 +48,35 @@ import { closeWardrobeWindow, showWardrobeWindow } from '../windows/wardrobe-win
 /** 把服装变更广播给桌宠窗口（桌宠窗口可能尚未创建，忽略即可） */
 function broadcastCostumeChanged(snapshot: WardrobeSnapshot): void {
   sendToPetWindow(IPC_CHANNELS.costumeChanged, { costumeId: snapshot.currentCostumeId })
+}
+
+/**
+ * 设置 / 数据整体变更后的统一副作用：
+ * 应用开机启动项与桌宠外观，并通知桌宠窗口刷新资料与服装。
+ */
+function applySettingsEffects(): void {
+  const settings = getSettingsService()
+  // 开机启动仅在打包版本生效，避免开发环境把 electron.exe 写进启动项
+  if (app.isPackaged) {
+    app.setLoginItemSettings({ openAtLogin: settings.getBasic().autoLaunch })
+  }
+  applyPetAppearance(settings.getAppearance())
+  sendToPetWindow(IPC_CHANNELS.petProfileUpdated, {})
+  sendToPetWindow(IPC_CHANNELS.costumeChanged, {
+    costumeId: getCostumeService().getWardrobe().currentCostumeId,
+  })
+}
+
+/** 当前导入导出对话框的父窗口（设置窗口优先，其次桌宠窗口） */
+function resolveDialogParent(sender: Electron.WebContents): BrowserWindow | undefined {
+  return BrowserWindow.fromWebContents(sender) ?? getPetWindow() ?? undefined
+}
+
+/** 导出文件名中的日期部分（YYYYMMDD） */
+function formatDateStamp(now: number): string {
+  const date = new Date(now)
+  const pad = (value: number): string => String(value).padStart(2, '0')
+  return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`
 }
 
 /**
@@ -175,13 +216,12 @@ export function registerIpcHandlers(): void {
     if (!parsed.success) {
       throw new Error(parsed.error.issues[0]?.message ?? '无效的基础设置')
     }
-    const snapshot = getSettingsService().saveBasic(parsed.data)
-    // 开机启动仅在打包版本生效，避免开发环境把 electron.exe 写进启动项
+    getSettingsService().saveBasic(parsed.data)
     if (app.isPackaged) {
       app.setLoginItemSettings({ openAtLogin: parsed.data.autoLaunch })
     }
     sendToPetWindow(IPC_CHANNELS.petProfileUpdated, {})
-    return snapshot
+    return getSettingsService().getSnapshot()
   })
 
   ipcMain.handle(
@@ -214,5 +254,71 @@ export function registerIpcHandlers(): void {
       throw new Error('不允许打开该链接')
     }
     return shell.openExternal(parsed.data)
+  })
+
+  ipcMain.handle(IPC_CHANNELS.dataGetOverview, (): DataOverview => {
+    return getDataService().getOverview()
+  })
+
+  ipcMain.handle(IPC_CHANNELS.dataCreateBackup, (): DataOverview => {
+    getDataService().createBackup()
+    return getDataService().getOverview()
+  })
+
+  ipcMain.handle(IPC_CHANNELS.dataRestoreBackup, (_event, payload: unknown): DataOverview => {
+    const parsed = restoreBackupSchema.safeParse(payload)
+    if (!parsed.success) {
+      throw new Error('无效的备份文件名')
+    }
+    getDataService().restoreBackup(parsed.data.fileName)
+    applySettingsEffects()
+    return getDataService().getOverview()
+  })
+
+  ipcMain.handle(IPC_CHANNELS.dataExportConfig, async (event): Promise<ExportConfigResult> => {
+    const payload = getDataService().buildConfigExport()
+    const options: SaveDialogOptions = {
+      title: '导出小颖桌宠配置',
+      defaultPath: join(
+        app.getPath('documents'),
+        `xuying-pet-config-${formatDateStamp(payload.exportedAt)}.json`,
+      ),
+      filters: [{ name: 'JSON 配置', extensions: ['json'] }],
+    }
+    const parent = resolveDialogParent(event.sender)
+    const result = parent
+      ? await dialog.showSaveDialog(parent, options)
+      : await dialog.showSaveDialog(options)
+    if (result.canceled || !result.filePath) {
+      return { canceled: true }
+    }
+    writeFileSync(result.filePath, JSON.stringify(payload, null, 2), 'utf8')
+    return { canceled: false, filePath: result.filePath }
+  })
+
+  ipcMain.handle(IPC_CHANNELS.dataImportConfig, async (event): Promise<ImportConfigResult> => {
+    const options: OpenDialogOptions = {
+      title: '导入小颖桌宠配置',
+      properties: ['openFile'],
+      filters: [{ name: 'JSON 配置', extensions: ['json'] }],
+    }
+    const parent = resolveDialogParent(event.sender)
+    const result = parent
+      ? await dialog.showOpenDialog(parent, options)
+      : await dialog.showOpenDialog(options)
+    const filePath = result.filePaths[0]
+    if (result.canceled || !filePath) {
+      return { canceled: true }
+    }
+    let raw: unknown
+    try {
+      raw = JSON.parse(readFileSync(filePath, 'utf8'))
+    } catch (parseError) {
+      console.error('[data] 配置文件解析失败', parseError)
+      throw new Error('配置文件不是有效的 JSON', { cause: parseError })
+    }
+    const outcome = getDataService().importConfig(raw)
+    applySettingsEffects()
+    return { canceled: false, filePath, summary: outcome.summary }
   })
 }
