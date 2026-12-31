@@ -45,7 +45,7 @@
   }
 }
 
-/* ---------- 桌宠动效 ---------- */
+/* ---------- 桌宠程序化动效（由 AnimationEngine 指派） ---------- */
 
 /* 待机呼吸 */
 @keyframes pet-breathe {
@@ -58,12 +58,34 @@
   }
 }
 
-.pet-idle {
+.pet-effect-breathe {
   animation: pet-breathe 3.2s ease-in-out infinite;
   transform-origin: 50% 100%;
 }
 
-/* 拖动时轻微摇摆 */
+/* 开心弹跳 */
+@keyframes pet-bounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  30% {
+    transform: translateY(-12px) scale(1.03);
+  }
+  60% {
+    transform: translateY(0) scale(0.98);
+  }
+  80% {
+    transform: translateY(-4px) scale(1.01);
+  }
+}
+
+.pet-effect-bounce {
+  animation: pet-bounce 0.9s ease-out infinite;
+  transform-origin: 50% 100%;
+}
+
+/* 摇摆（挥手 / 音乐 / 探头） */
 @keyframes pet-sway {
   0%,
   100% {
@@ -74,29 +96,75 @@
   }
 }
 
-.pet-sway {
-  animation: pet-sway 0.6s ease-in-out infinite;
+.pet-effect-sway {
+  animation: pet-sway 1.6s ease-in-out infinite;
   transform-origin: 50% 100%;
 }
 
-/* 点击弹跳 */
-@keyframes pet-bounce {
-  0% {
-    transform: translateY(0) scale(1);
-  }
-  30% {
-    transform: translateY(-14px) scale(1.04);
-  }
-  60% {
-    transform: translateY(0) scale(0.97);
-  }
+/* 发抖（生气） */
+@keyframes pet-shake {
+  0%,
   100% {
-    transform: translateY(0) scale(1);
+    transform: translateX(0) rotate(0deg);
+  }
+  25% {
+    transform: translateX(-3px) rotate(-1.5deg);
+  }
+  75% {
+    transform: translateX(3px) rotate(1.5deg);
   }
 }
 
-.pet-bounce {
-  animation: pet-bounce 0.55s ease-out;
+.pet-effect-shake {
+  animation: pet-shake 0.5s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+/* 点头（吃东西 / 喝饮料） */
+@keyframes pet-nod {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(3px) rotate(1.2deg);
+  }
+}
+
+.pet-effect-nod {
+  animation: pet-nod 1.2s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+/* 漂浮 */
+@keyframes pet-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.pet-effect-float {
+  animation: pet-float 3s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+/* 拖动时的轻微晃动 */
+@keyframes pet-drag-sway {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+}
+
+.pet-drag-sway {
+  animation: pet-drag-sway 0.6s ease-in-out infinite;
   transform-origin: 50% 100%;
 }
 
@@ -117,9 +185,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pet-idle,
-  .pet-sway,
-  .pet-bounce,
+  .pet-effect-breathe,
+  .pet-effect-bounce,
+  .pet-effect-sway,
+  .pet-effect-shake,
+  .pet-effect-nod,
+  .pet-effect-float,
+  .pet-drag-sway,
   .pet-bubble {
     animation: none;
   }

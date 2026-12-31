@@ -1,5 +1,32 @@
 import { z } from 'zod'
+import { EFFECT_NAMES } from './types/character'
 import { TRAY_STATES } from './types/tray'
+
+/** 角色清单校验（manifest.json） */
+export const characterManifestSchema = z.object({
+  schemaVersion: z.literal(1),
+  id: z.string().regex(/^[a-z0-9-]{2,32}$/, 'id 只允许小写字母、数字和连字符，长度 2~32'),
+  name: z.string().min(1).max(24),
+  version: z.string().min(1),
+  author: z.string().optional(),
+  description: z.string().optional(),
+  preview: z.string().optional(),
+  defaultCostume: z.string().min(1),
+  actions: z
+    .record(
+      z.string(),
+      z.object({
+        frames: z.array(z.string()).optional(),
+        fps: z.number().positive().max(60).optional(),
+        loop: z.boolean().optional(),
+        priority: z.number().int().min(0).max(9).optional(),
+        durationMs: z.number().positive().max(600_000).optional(),
+        effect: z.enum(EFFECT_NAMES).optional(),
+      }),
+    )
+    .refine((actions) => 'idle' in actions, 'actions 必须包含 idle'),
+  costumes: z.record(z.string(), z.object({ name: z.string(), image: z.string() })),
+})
 
 /** 托盘图标状态 */
 export const trayStateSchema = z.enum(TRAY_STATES)

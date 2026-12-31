@@ -1,10 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
+import type { EffectName } from '@shared/types/character'
 import type { PetPosition } from '@shared/types/pet-window'
-import { PetPlaceholder } from './PetPlaceholder'
+import { eventBus } from '@/core/event-bus'
+import { usePetAnimation } from '@/hooks/use-pet-animation'
 
 /** 指针移动超过该距离（px）才判定为拖动，否则视为点击 */
 const DRAG_THRESHOLD_PX = 4
+
+/** 程序化动效名 -> CSS 类名 */
+const EFFECT_CLASS: Record<EffectName, string> = {
+  breathe: 'pet-effect-breathe',
+  bounce: 'pet-effect-bounce',
+  sway: 'pet-effect-sway',
+  shake: 'pet-effect-shake',
+  nod: 'pet-effect-nod',
+  float: 'pet-effect-float',
+  none: '',
+}
 
 interface DragSession {
   pointerId: number
@@ -37,13 +50,13 @@ function getGreeting(hour: number): string {
 
 /**
  * 桌宠主界面：透明悬浮的角色 + 问候气泡。
- * 支持拖动窗口（区分点击与拖动）、位置持久化。
+ * 支持拖动窗口（区分点击与拖动）、位置持久化、点击随机反应。
  */
 export function PetHome(): React.JSX.Element {
   const [position, setPosition] = useState<PetPosition | null>(null)
   const [isDragging, setIsDragging] = useState(false)
-  const [bounceTick, setBounceTick] = useState(0)
   const dragRef = useRef<DragSession | null>(null)
+  const animation = usePetAnimation()
 
   const greeting = useMemo(() => getGreeting(new Date().getHours()), [])
 
@@ -95,6 +108,7 @@ export function PetHome(): React.JSX.Element {
     if (!drag.moved) {
       drag.moved = true
       setIsDragging(true)
+      eventBus.emit('pet:drag-start', { at: Date.now() })
     }
     window.xuying.petWindow.move(drag.startWindowX + deltaX, drag.startWindowY + deltaY)
   }, [])
@@ -108,11 +122,12 @@ export function PetHome(): React.JSX.Element {
     setIsDragging(false)
 
     if (!drag.moved) {
-      // 未发生位移：视为一次点击，触发弹跳反馈
-      setBounceTick((tick) => tick + 1)
+      // 未发生位移：视为一次点击，由动画引擎随机播放互动反应
+      eventBus.emit('pet:clicked', { at: Date.now() })
       return
     }
 
+    eventBus.emit('pet:drag-end', { at: Date.now() })
     const deltaX = event.screenX - drag.startScreenX
     const deltaY = event.screenY - drag.startScreenY
     void window.xuying.petWindow
@@ -125,6 +140,10 @@ export function PetHome(): React.JSX.Element {
       })
   }, [])
 
+  const effectClass = EFFECT_CLASS[animation.effect]
+  const effectStyle =
+    animation.effect === 'none' ? undefined : { animationDuration: `${animation.durationMs}ms` }
+
   return (
     <main className="relative flex h-full w-full items-end justify-center overflow-hidden bg-transparent">
       {/* 问候气泡 */}
@@ -134,19 +153,21 @@ export function PetHome(): React.JSX.Element {
 
       {/* 角色：可拖动 / 可点击 */}
       <div
-        className="mb-6 h-[270px] w-[220px] cursor-grab touch-none select-none active:cursor-grabbing"
+        className={`mb-6 h-[270px] w-[220px] cursor-grab touch-none select-none active:cursor-grabbing ${
+          isDragging ? 'pet-drag-sway' : ''
+        }`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
         onPointerCancel={handlePointerEnd}
       >
-        <div
-          key={bounceTick}
-          className={bounceTick > 0 ? 'pet-bounce h-full w-full' : 'h-full w-full'}
-        >
-          <div className={isDragging ? 'pet-sway h-full w-full' : 'pet-idle h-full w-full'}>
-            <PetPlaceholder />
-          </div>
+        <div key={animation.token} className={`h-full w-full ${effectClass}`} style={effectStyle}>
+          <img
+            src={animation.imageUrl}
+            alt={`小颖 · ${animation.action}`}
+            className="h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(139,108,246,0.22)]"
+            draggable={false}
+          />
         </div>
       </div>
     </main>
