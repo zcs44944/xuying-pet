@@ -1,8 +1,9 @@
-import { contextBridge, ipcRenderer } from 'electron'
-import type { XuyingApi } from '@shared/ipc/api'
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import type { CostumeChangedPayload, XuyingApi } from '@shared/ipc/api'
 import { IPC_CHANNELS } from '@shared/ipc/channels'
 import type { AppInfo } from '@shared/types/app'
-import type { FeedOutcome, PetProfile, PetSnapshot } from '@shared/types/pet'
+import type { WardrobeSnapshot } from '@shared/types/costume'
+import type { FeedOutcome, PetSnapshot } from '@shared/types/pet'
 import type { PetPosition, PetWindowState } from '@shared/types/pet-window'
 import type { TrayState } from '@shared/types/tray'
 
@@ -34,8 +35,30 @@ const api: XuyingApi = {
     getSnapshot: () => ipcRenderer.invoke(IPC_CHANNELS.petGetSnapshot) as Promise<PetSnapshot>,
     feed: (itemId) => ipcRenderer.invoke(IPC_CHANNELS.petFeed, { itemId }) as Promise<FeedOutcome>,
     interact: () => ipcRenderer.invoke(IPC_CHANNELS.petInteract) as Promise<PetSnapshot>,
-    setCostume: (costumeId) =>
-      ipcRenderer.invoke(IPC_CHANNELS.petSetCostume, { costumeId }) as Promise<PetProfile>,
+  },
+  costume: {
+    getWardrobe: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.costumeGetWardrobe) as Promise<WardrobeSnapshot>,
+    equip: (costumeId) =>
+      ipcRenderer.invoke(IPC_CHANNELS.costumeEquip, { costumeId }) as Promise<WardrobeSnapshot>,
+    toggleFavorite: (costumeId) =>
+      ipcRenderer.invoke(IPC_CHANNELS.costumeToggleFavorite, {
+        costumeId,
+      }) as Promise<WardrobeSnapshot>,
+    random: () => ipcRenderer.invoke(IPC_CHANNELS.costumeRandom) as Promise<WardrobeSnapshot>,
+  },
+  wardrobe: {
+    open: () => ipcRenderer.invoke(IPC_CHANNELS.wardrobeOpen) as Promise<void>,
+    close: () => ipcRenderer.invoke(IPC_CHANNELS.wardrobeClose) as Promise<void>,
+    onCostumeChanged: (listener) => {
+      const handler = (_event: IpcRendererEvent, payload: CostumeChangedPayload): void => {
+        listener(payload)
+      }
+      ipcRenderer.on(IPC_CHANNELS.costumeChanged, handler)
+      return () => {
+        ipcRenderer.off(IPC_CHANNELS.costumeChanged, handler)
+      }
+    },
   },
 }
 

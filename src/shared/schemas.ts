@@ -65,7 +65,7 @@ export const feedRequestSchema = z.object({
   itemId: z.enum(FEED_ITEM_IDS),
 })
 
-/** 切换服装请求 */
-export const setCostumeSchema = z.object({
+/** 服装操作请求（穿上 / 收藏切换） */
+export const costumeRequestSchema = z.object({
   costumeId: z.string().min(1).max(32),
 })

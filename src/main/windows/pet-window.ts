@@ -200,3 +200,11 @@ export function showPetWindow(): void {
 export function hidePetWindow(): void {
   getPetWindow()?.hide()
 }
+
+/** 向桌宠窗口推送主进程事件（窗口不存在或已销毁时忽略） */
+export function sendToPetWindow(channel: string, payload: unknown): void {
+  const win = getPetWindow()
+  if (win && !win.webContents.isDestroyed()) {
+    win.webContents.send(channel, payload)
+  }
+}

@@ -153,16 +153,7 @@ describe('PetService.interact', () => {
   })
 })
 
-describe('PetService.setCostume 与时间结算', () => {
-  it('换装持久化并写入事件', async () => {
-    const { db, service } = await createHarness()
-    const profile = service.setCostume('maid')
-    expect(profile.currentCostume).toBe('maid')
-    expect(service.getSnapshot().profile.currentCostume).toBe('maid')
-    expect(new PetEventsRepository(db).countSince('costume:changed', 0)).toBe(1)
-    db.close()
-  })
-
+describe('PetService 时间结算', () => {
   it('读取快照时按经过时间结算状态', async () => {
     const { service, setNow } = await createHarness()
     const before = service.getSnapshot().status

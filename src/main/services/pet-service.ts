@@ -11,7 +11,6 @@ import {
 import {
   PET_EVENT_TYPES,
   type FeedOutcome,
-  type PetProfile,
   type PetSnapshot,
   type PetStatus,
 } from '@shared/types/pet'
@@ -118,14 +117,6 @@ export class PetService {
       this.eventsRepo.append(PET_EVENT_TYPES.interacted, { gain: INTERACT_MOOD_GAIN }, now)
     })
     return this.buildSnapshot(next)
-  }
-
-  /** 切换并持久化当前服装 */
-  setCostume(costumeId: string): PetProfile {
-    const now = this.clock()
-    const profile = this.profileRepo.updateCostume(costumeId, now)
-    this.eventsRepo.append(PET_EVENT_TYPES.costumeChanged, { costumeId }, now)
-    return profile
   }
 
   /** 结算当前状态；有变化时落库 */

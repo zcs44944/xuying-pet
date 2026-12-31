@@ -3,6 +3,7 @@ import type { TrayState } from '@shared/types/tray'
 import { readPetWindowState } from '../services/window-state'
 import { getResourcePath } from '../utils/paths'
 import { hidePetWindow, setPetAlwaysOnTop, showPetWindow } from '../windows/pet-window'
+import { showWardrobeWindow } from '../windows/wardrobe-window'
 
 /** 不同托盘状态对应的悬停提示 */
 const TRAY_TOOLTIPS: Record<TrayState, string> = {
@@ -66,6 +67,12 @@ export function refreshTrayMenu(): void {
       click: (item) => {
         setPetAlwaysOnTop(item.checked)
         refreshTrayMenu()
+      },
+    },
+    {
+      label: '换装间…',
+      click: () => {
+        showWardrobeWindow()
       },
     },
     { label: '打开配置中心（开发中）', enabled: false },

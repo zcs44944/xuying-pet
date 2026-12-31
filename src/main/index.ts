@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow } from 'electron'
 import { APP_ID } from '@shared/constants'
 import { registerIpcHandlers } from './ipc'
-import { closePetService, initPetService } from './services/pet-service-instance'
+import { closeServices, initServices } from './services'
 import { createTray } from './tray'
 import { createPetWindow, showPetWindow } from './windows/pet-window'
 
@@ -18,7 +18,7 @@ if (!gotSingleInstanceLock) {
   void app.whenReady().then(async () => {
     app.setAppUserModelId(APP_ID)
     // 先打开数据库，保证 IPC 注册后即可读写状态
-    await initPetService(join(app.getPath('userData'), 'xuying-pet.db'))
+    await initServices(join(app.getPath('userData'), 'xuying-pet.db'))
     registerIpcHandlers()
     createPetWindow()
     createTray()
@@ -31,7 +31,7 @@ if (!gotSingleInstanceLock) {
   })
 
   app.on('will-quit', () => {
-    closePetService()
+    closeServices()
   })
 
   app.on('window-all-closed', () => {

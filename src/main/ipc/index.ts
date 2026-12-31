@@ -4,23 +4,31 @@ import { IPC_CHANNELS } from '@shared/ipc/channels'
 import {
   alwaysOnTopSchema,
   commitPetPositionSchema,
+  costumeRequestSchema,
   feedRequestSchema,
   movePetWindowSchema,
-  setCostumeSchema,
   trayStateSchema,
 } from '@shared/schemas'
 import type { AppInfo } from '@shared/types/app'
-import type { FeedOutcome, PetProfile, PetSnapshot } from '@shared/types/pet'
+import type { WardrobeSnapshot } from '@shared/types/costume'
+import type { FeedOutcome, PetSnapshot } from '@shared/types/pet'
 import type { PetPosition, PetWindowState } from '@shared/types/pet-window'
-import { getPetService } from '../services/pet-service-instance'
+import { getCostumeService, getPetService } from '../services'
 import { readPetWindowState } from '../services/window-state'
 import { refreshTrayMenu, setTrayState } from '../tray'
 import {
   commitPetWindowPosition,
   getPetWindow,
   movePetWindowTo,
+  sendToPetWindow,
   setPetAlwaysOnTop,
 } from '../windows/pet-window'
+import { closeWardrobeWindow, showWardrobeWindow } from '../windows/wardrobe-window'
+
+/** 把服装变更广播给桌宠窗口（桌宠窗口可能尚未创建，忽略即可） */
+function broadcastCostumeChanged(snapshot: WardrobeSnapshot): void {
+  sendToPetWindow(IPC_CHANNELS.costumeChanged, { costumeId: snapshot.currentCostumeId })
+}
 
 /**
  * 注册全部 IPC 处理器。
@@ -99,11 +107,42 @@ export function registerIpcHandlers(): void {
     return getPetService().interact()
   })
 
-  ipcMain.handle(IPC_CHANNELS.petSetCostume, (_event, payload: unknown): PetProfile => {
-    const parsed = setCostumeSchema.safeParse(payload)
+  ipcMain.handle(IPC_CHANNELS.wardrobeOpen, (): void => {
+    showWardrobeWindow()
+  })
+
+  ipcMain.handle(IPC_CHANNELS.wardrobeClose, (): void => {
+    closeWardrobeWindow()
+  })
+
+  ipcMain.handle(IPC_CHANNELS.costumeGetWardrobe, (): WardrobeSnapshot => {
+    return getCostumeService().getWardrobe()
+  })
+
+  ipcMain.handle(IPC_CHANNELS.costumeEquip, (_event, payload: unknown): WardrobeSnapshot => {
+    const parsed = costumeRequestSchema.safeParse(payload)
     if (!parsed.success) {
       throw new Error('无效的服装参数')
     }
-    return getPetService().setCostume(parsed.data.costumeId)
+    const snapshot = getCostumeService().equip(parsed.data.costumeId)
+    broadcastCostumeChanged(snapshot)
+    return snapshot
+  })
+
+  ipcMain.handle(
+    IPC_CHANNELS.costumeToggleFavorite,
+    (_event, payload: unknown): WardrobeSnapshot => {
+      const parsed = costumeRequestSchema.safeParse(payload)
+      if (!parsed.success) {
+        throw new Error('无效的服装参数')
+      }
+      return getCostumeService().toggleFavorite(parsed.data.costumeId)
+    },
+  )
+
+  ipcMain.handle(IPC_CHANNELS.costumeRandom, (): WardrobeSnapshot => {
+    const snapshot = getCostumeService().randomize()
+    broadcastCostumeChanged(snapshot)
+    return snapshot
   })
 }

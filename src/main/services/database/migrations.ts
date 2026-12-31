@@ -62,4 +62,31 @@ export const MIGRATIONS: readonly Migration[] = [
       `INSERT OR IGNORE INTO pet_status (id, last_tick_at, updated_at) VALUES (1, ${NOW_MS}, ${NOW_MS})`,
     ],
   },
+  {
+    version: 2,
+    statements: [
+      // 服装资料与穿着统计
+      `CREATE TABLE IF NOT EXISTS pet_costumes (
+        id           TEXT    PRIMARY KEY,
+        name         TEXT    NOT NULL,
+        category     TEXT    NOT NULL DEFAULT 'daily'
+                     CHECK (category IN ('daily', 'season', 'festival', 'special')),
+        season       TEXT    CHECK (season IS NULL OR season IN ('spring', 'summer', 'autumn', 'winter')),
+        unlocked     INTEGER NOT NULL DEFAULT 1,
+        favorite     INTEGER NOT NULL DEFAULT 0,
+        wear_count   INTEGER NOT NULL DEFAULT 0,
+        last_worn_at INTEGER,
+        sort_order   INTEGER NOT NULL DEFAULT 0,
+        updated_at   INTEGER NOT NULL DEFAULT 0
+      )`,
+      // 默认角色「小颖」的 4 套服装（与 manifest.json 的 costumes 键一致）
+      `INSERT OR IGNORE INTO pet_costumes
+        (id, name, category, season, unlocked, favorite, wear_count, sort_order)
+       VALUES
+        ('daily',  '日常',   'daily',  NULL,     1, 0, 0, 0),
+        ('maid',   '女仆',   'special', NULL,    1, 0, 0, 1),
+        ('floral', '碎花裙', 'season', 'spring', 1, 0, 0, 2),
+        ('sporty', '运动',   'season', 'summer', 1, 0, 0, 3)`,
+    ],
+  },
 ]

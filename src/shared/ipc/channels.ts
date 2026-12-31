@@ -24,8 +24,21 @@ export const IPC_CHANNELS = {
   petFeed: 'pet:feed',
   /** 点击互动（恢复少量心情，带冷却） */
   petInteract: 'pet:interact',
-  /** 切换并持久化当前服装 */
-  petSetCostume: 'pet:set-costume',
+
+  /** 打开换装间窗口 */
+  wardrobeOpen: 'wardrobe:open',
+  /** 关闭换装间窗口 */
+  wardrobeClose: 'wardrobe:close',
+  /** 读取衣柜快照（服装列表 / 当前服装 / 本季推荐） */
+  costumeGetWardrobe: 'costume:get-wardrobe',
+  /** 穿上指定服装并持久化 */
+  costumeEquip: 'costume:equip',
+  /** 切换服装收藏状态 */
+  costumeToggleFavorite: 'costume:toggle-favorite',
+  /** 随机换装 */
+  costumeRandom: 'costume:random',
+  /** 主进程 -> 渲染进程：服装已变更（广播给桌宠窗口） */
+  costumeChanged: 'costume:changed',
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]

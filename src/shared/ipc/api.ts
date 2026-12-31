@@ -1,8 +1,14 @@
 import type { FeedItemId } from '../data/feed-items'
 import type { AppInfo } from '../types/app'
-import type { FeedOutcome, PetProfile, PetSnapshot } from '../types/pet'
+import type { WardrobeSnapshot } from '../types/costume'
+import type { FeedOutcome, PetSnapshot } from '../types/pet'
 import type { PetPosition, PetWindowState } from '../types/pet-window'
 import type { TrayState } from '../types/tray'
+
+/** 服装变更广播载荷 */
+export interface CostumeChangedPayload {
+  costumeId: string
+}
 
 /**
  * preload 通过 contextBridge 暴露给渲染进程的 API。
@@ -38,7 +44,27 @@ export interface XuyingApi {
     feed: (itemId: FeedItemId) => Promise<FeedOutcome>
     /** 点击互动：恢复少量心情（带冷却） */
     interact: () => Promise<PetSnapshot>
-    /** 切换并持久化当前服装 */
-    setCostume: (costumeId: string) => Promise<PetProfile>
+  }
+
+  /** 换装系统（服装目录 / 收藏 / 穿着统计落库） */
+  costume: {
+    /** 读取衣柜快照 */
+    getWardrobe: () => Promise<WardrobeSnapshot>
+    /** 穿上指定服装并持久化，返回最新衣柜快照 */
+    equip: (costumeId: string) => Promise<WardrobeSnapshot>
+    /** 切换收藏状态，返回最新衣柜快照 */
+    toggleFavorite: (costumeId: string) => Promise<WardrobeSnapshot>
+    /** 随机换装（自动避开当前服装），返回最新衣柜快照 */
+    random: () => Promise<WardrobeSnapshot>
+  }
+
+  /** 换装间窗口与跨窗口事件 */
+  wardrobe: {
+    /** 打开换装间窗口 */
+    open: () => Promise<void>
+    /** 关闭当前换装间窗口 */
+    close: () => Promise<void>
+    /** 订阅主进程广播的服装变更事件，返回取消订阅函数 */
+    onCostumeChanged: (listener: (payload: CostumeChangedPayload) => void) => () => void
   }
 }
