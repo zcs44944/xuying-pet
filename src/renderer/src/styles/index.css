@@ -45,6 +45,16 @@
   }
 }
 
+/* ---------- 无边框窗口拖拽区域 ---------- */
+
+.app-drag {
+  -webkit-app-region: drag;
+}
+
+.app-no-drag {
+  -webkit-app-region: no-drag;
+}
+
 /* ---------- 桌宠程序化动效（由 AnimationEngine 指派） ---------- */
 
 /* 待机呼吸 */

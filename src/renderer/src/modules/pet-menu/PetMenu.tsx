@@ -2,8 +2,6 @@ import { useState } from 'react'
 import { listFeedItems, type FeedItemId } from '@shared/data/feed-items'
 import { MOOD_LEVEL_META } from '@shared/domain/status-engine'
 import type { FeedItemType } from '@shared/types/pet'
-import { xuyingManifest } from '@/core/character/assets'
-import { animationEngine } from '@/core/animation-engine/instance'
 import { eventBus } from '@/core/event-bus'
 import { say } from '@/modules/chat'
 import { feedPet } from '@/modules/feeding'
@@ -16,12 +14,9 @@ interface PetMenuProps {
 }
 
 /** 菜单内部视图 */
-type MenuView = 'main' | 'costume' | 'feed' | 'drink'
+type MenuView = 'main' | 'feed' | 'drink'
 
-const FEED_VIEW_META: Record<
-  Exclude<MenuView, 'main' | 'costume'>,
-  { title: string; type: FeedItemType }
-> = {
+const FEED_VIEW_META: Record<Exclude<MenuView, 'main'>, { title: string; type: FeedItemType }> = {
   feed: { title: '喂食', type: 'food' },
   drink: { title: '饮料', type: 'drink' },
 }
@@ -29,12 +24,19 @@ const FEED_VIEW_META: Record<
 /**
  * 桌宠快捷交互菜单：右键或双击角色打开。
  * 已实现项直接可用；未实现项标注"soon"并给出提示台词，不伪装功能。
+ * 换装会打开独立的「换装间」窗口（可同时查看全部服装与试穿）。
  */
 export function PetMenu({ onClose }: PetMenuProps): React.JSX.Element {
   const [view, setView] = useState<MenuView>('main')
-  const [currentCostume, setCurrentCostume] = useState(animationEngine.getCostumeId())
   const snapshot = usePetStatusStore((state) => state.snapshot)
-  const costumes = Object.entries(xuyingManifest.costumes)
+
+  const openWardrobe = (): void => {
+    void window.xuying.wardrobe.open().catch((error: unknown) => {
+      console.error('[pet] 打开换装间失败', error)
+      say('menu-locked')
+    })
+    onClose()
+  }
 
   const handleItemClick = (item: PetMenuItem): void => {
     if (!item.available) {
@@ -43,7 +45,7 @@ export function PetMenu({ onClose }: PetMenuProps): React.JSX.Element {
     }
     switch (item.id) {
       case 'costume':
-        setView('costume')
+        openWardrobe()
         break
       case 'feed':
         setView('feed')
@@ -69,19 +71,6 @@ export function PetMenu({ onClose }: PetMenuProps): React.JSX.Element {
         onClose()
         break
     }
-  }
-
-  const handleCostumeSelect = (costumeId: string, costumeName: string): void => {
-    setCurrentCostume(costumeId)
-    eventBus.emit('costume:changed', { costumeId })
-    say('costume', { name: costumeName })
-    void usePetStatusStore
-      .getState()
-      .changeCostume(costumeId)
-      .catch((error: unknown) => {
-        console.error('[pet] 保存服装失败', error)
-      })
-    onClose()
   }
 
   const handleFeedSelect = (itemId: FeedItemId): void => {
@@ -154,32 +143,6 @@ export function PetMenu({ onClose }: PetMenuProps): React.JSX.Element {
               ))}
             </nav>
           </>
-        )}
-
-        {view === 'costume' && (
-          <div>
-            {renderBackHeader('换装')}
-            <div className="mt-0.5">
-              {costumes.map(([id, costume]) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => {
-                    handleCostumeSelect(id, costume.name)
-                  }}
-                  className="flex w-full items-center gap-2 rounded-[12px] px-2.5 py-1.5 text-left text-[12px] text-ink transition-colors hover:bg-primary-soft"
-                >
-                  <span
-                    className={`h-2 w-2 rounded-full ${
-                      id === currentCostume ? 'bg-primary' : 'bg-line'
-                    }`}
-                  />
-                  <span className="flex-1">{costume.name}</span>
-                  {id === currentCostume && <span className="text-[10px] text-primary">当前</span>}
-                </button>
-              ))}
-            </div>
-          </div>
         )}
 
         {(view === 'feed' || view === 'drink') && (

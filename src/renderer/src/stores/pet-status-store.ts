@@ -49,10 +49,15 @@ export const usePetStatusStore = create<PetStatusState>((set, get) => ({
     set({ snapshot })
   },
   changeCostume: async (costumeId) => {
-    const profile = await window.xuying.pet.setCostume(costumeId)
+    const wardrobe = await window.xuying.costume.equip(costumeId)
     const current = get().snapshot
     if (current) {
-      set({ snapshot: { ...current, profile } })
+      set({
+        snapshot: {
+          ...current,
+          profile: { ...current.profile, currentCostume: wardrobe.currentCostumeId },
+        },
+      })
     }
   },
 }))

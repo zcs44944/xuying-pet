@@ -44,10 +44,19 @@ export function usePetStatus(): void {
       })
     })
 
+    // 换装间窗口换装后，主进程会广播到桌宠窗口：立即切换立绘并同步状态
+    const offCostumeChanged = window.xuying.wardrobe.onCostumeChanged(({ costumeId }) => {
+      eventBus.emit('costume:changed', { costumeId })
+      void refresh().catch((error: unknown) => {
+        console.error('[pet] 同步服装后刷新状态失败', error)
+      })
+    })
+
     return () => {
       disposed = true
       clearInterval(timer)
       offClick()
+      offCostumeChanged()
     }
   }, [])
 }

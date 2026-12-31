@@ -202,6 +202,7 @@ src/
 │   └── index.ts                 # contextBridge 暴露 window.xuying
 ├── renderer/
 │   ├── pet.html
+│   ├── wardrobe.html
 │   ├── settings.html
 │   └── src/
 │       ├── entries/             # pet.tsx / settings.tsx 两个入口

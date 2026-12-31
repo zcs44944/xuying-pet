@@ -8,6 +8,8 @@
 
 ### Added
 
+- M7 换装系统：迁移 v2 新增 `pet_costumes`（服装定义、分类 / 季节、解锁、收藏、穿着次数与最近穿着时间，默认写入日常 / 女仆 / 碎花裙 / 运动 4 套）；`src/shared/domain/costume.ts` 季节判断、本季推荐、随机换装规则；主进程 `CostumeService`（衣柜快照 / 穿上持久化 / 收藏切换 / 随机换装）；新增 IPC `wardrobe:open` / `wardrobe:close` / `costume:get-wardrobe` / `costume:equip` / `costume:toggle-favorite` / `costume:random`，换装后主进程向桌宠窗口广播 `costume:changed` 实时换立绘；新增独立「换装间」窗口（自绘标题栏、服装网格试穿预览、详情面板、收藏、随机换装、本季推荐标识、穿着统计），快捷菜单「换装」与托盘菜单「换装间…」均可打开；新增 30 个单元测试（累计 110 个）。
+
 - M6 喂养互动 + 心情养成：`src/shared/data/feed-items.ts` 食物库（6 饮品 + 8 食物，含最爱标记）；`src/shared/domain/status-engine.ts` 状态引擎（心情五区间、按小时昼夜衰减 / 夜间精力恢复 / 饥饿与疲惫加成、24 小时离线封顶、饱腹 ≥ 90 拒绝投喂、心情低落投喂最爱额外加成、连续 3 次打趣）；主进程 `PetService` + `AppDatabase`（sql.js WASM SQLite，迁移 v1：`pet_profile` / `pet_status` / `pet_inventory` / `pet_events` / `user_settings`，原子落盘）；新增 IPC `pet:get-snapshot` / `pet:feed` / `pet:interact` / `pet:set-costume`；快捷菜单「喂食 / 饮料」可用，吃喝动作 + 场景台词 + 左下角状态胶囊，服装选择持久化；新增 53 个单元测试（累计 80 个）。
 
 - M5 桌宠交互：快捷交互菜单（右键 / 双击打开，换装 4 套 + 听歌 + 聊天可用，未实现项显式标注 soon 并给出提示台词）、本地台词库（问候 / 点击 / 拖动 / 换装 / 音乐 / 聊天 / 菜单未开放，支持 `{owner}` 变量）、Zustand 气泡状态与自动隐藏、托盘图标随动作联动（happy / angry / sad / sleep）、Ctrl 双击防抖与点击随机反应；新增 6 个台词单测（累计 27 个）。

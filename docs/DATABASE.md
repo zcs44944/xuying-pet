@@ -97,6 +97,28 @@ INSERT OR IGNORE INTO pet_status (id, last_tick_at, updated_at) VALUES (1, ..., 
 | `feeding:rejected` | 饱腹过高被拒绝   | `{ itemId, reason: 'full' }`  |
 | `costume:changed`  | 切换服装         | `{ costumeId }`               |
 
+### 2.3 `pet_costumes`（migration v2）
+
+```sql
+CREATE TABLE IF NOT EXISTS pet_costumes (
+  id           TEXT    PRIMARY KEY,           -- 与 manifest.json 的 costumes 键一致
+  name         TEXT    NOT NULL,
+  category     TEXT    NOT NULL DEFAULT 'daily'
+               CHECK (category IN ('daily', 'season', 'festival', 'special')),
+  season       TEXT    CHECK (season IS NULL OR season IN ('spring', 'summer', 'autumn', 'winter')),
+  unlocked     INTEGER NOT NULL DEFAULT 1,
+  favorite     INTEGER NOT NULL DEFAULT 0,
+  wear_count   INTEGER NOT NULL DEFAULT 0,
+  last_worn_at INTEGER,
+  sort_order   INTEGER NOT NULL DEFAULT 0,
+  updated_at   INTEGER NOT NULL DEFAULT 0
+);
+
+-- 默认写入 4 套服装：daily(日常) / maid(女仆·special) / floral(碎花裙·spring) / sporty(运动·summer)
+```
+
+当前穿着的服装记录在 `pet_profile.current_costume`；本季推荐由 `src/shared/domain/costume.ts` 按当前月份计算，不落库。
+
 ---
 
 ## 3. 访问约定
