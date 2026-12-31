@@ -38,6 +38,14 @@ export function PetMenu({ onClose }: PetMenuProps): React.JSX.Element {
     onClose()
   }
 
+  const openSettings = (): void => {
+    void window.xuying.settings.open().catch((error: unknown) => {
+      console.error('[pet] 打开配置中心失败', error)
+      say('menu-locked')
+    })
+    onClose()
+  }
+
   const handleItemClick = (item: PetMenuItem): void => {
     if (!item.available) {
       say('menu-locked')
@@ -62,6 +70,9 @@ export function PetMenu({ onClose }: PetMenuProps): React.JSX.Element {
         })
         say('music')
         onClose()
+        break
+      case 'settings':
+        openSettings()
         break
       case 'chat':
         say('chat', {}, { durationMs: 5500 })

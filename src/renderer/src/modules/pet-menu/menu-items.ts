@@ -19,5 +19,5 @@ export const PET_MENU_ITEMS: readonly PetMenuItem[] = [
   { id: 'game', icon: '🎮', label: '游戏', available: false },
   { id: 'weather', icon: '🌤️', label: '天气', available: false },
   { id: 'chat', icon: '💬', label: '聊天', available: true },
-  { id: 'settings', icon: '⚙️', label: '设置', available: false },
+  { id: 'settings', icon: '⚙️', label: '设置', available: true },
 ]

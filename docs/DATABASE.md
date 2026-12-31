@@ -124,7 +124,7 @@ CREATE TABLE IF NOT EXISTS pet_costumes (
 ## 3. 访问约定
 
 - 所有 SQL 集中在 `src/main/services/database/repositories/*.ts`，业务层不写 SQL；
-- 业务入口是 `PetService`（`src/main/services/pet-service.ts`），状态唯一来源在主进程，渲染进程只通过 IPC 读取快照与发起操作；
+- 业务入口是主进程服务：`PetService`（状态）、`CostumeService`（服装）、`SettingsService`（配置），状态唯一来源在主进程，渲染进程只通过 IPC 读取与操作；
 - 状态快照读取时惰性结算衰减（`applyStatusTick`），无需常驻定时器；
 - `pet_events` 仅追加，后续在数据管理（M9）中做归档与备份。
 

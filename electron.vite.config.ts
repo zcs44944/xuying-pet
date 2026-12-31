@@ -30,6 +30,7 @@ export default defineConfig({
         input: {
           pet: resolve(import.meta.dirname, 'src/renderer/pet.html'),
           wardrobe: resolve(import.meta.dirname, 'src/renderer/wardrobe.html'),
+          settings: resolve(import.meta.dirname, 'src/renderer/settings.html'),
         },
       },
     },

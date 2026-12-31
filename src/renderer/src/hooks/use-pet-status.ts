@@ -52,11 +52,19 @@ export function usePetStatus(): void {
       })
     })
 
+    // 配置中心修改桌宠名称 / 主人称呼后，主进程会广播到桌宠窗口：刷新资料
+    const offProfileChanged = window.xuying.pet.onProfileChanged(() => {
+      void refresh().catch((error: unknown) => {
+        console.error('[pet] 刷新桌宠资料失败', error)
+      })
+    })
+
     return () => {
       disposed = true
       clearInterval(timer)
       offClick()
       offCostumeChanged()
+      offProfileChanged()
     }
   }, [])
 }

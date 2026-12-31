@@ -43,6 +43,11 @@
     -webkit-font-smoothing: antialiased;
     user-select: none;
   }
+
+  input,
+  textarea {
+    user-select: text;
+  }
 }
 
 /* ---------- 无边框窗口拖拽区域 ---------- */
