@@ -50,6 +50,15 @@ export const IPC_CHANNELS = {
   /** 主进程 -> 渲染进程：服装已变更（广播给桌宠窗口） */
   costumeChanged: 'costume:changed',
 
+  /** 通用窗口控制（配置中心 / 换装间等独立窗口）：最小化 */
+  windowMinimize: 'window:minimize',
+  /** 通用窗口控制：最大化 / 还原切换 */
+  windowToggleMaximize: 'window:toggle-maximize',
+  /** 通用窗口控制：查询当前是否最大化 */
+  windowIsMaximized: 'window:is-maximized',
+  /** 主进程 -> 渲染进程：窗口最大化状态变化 */
+  windowMaximizedChanged: 'window:maximized-changed',
+
   /** 打开配置中心窗口 */
   settingsOpen: 'settings:open',
   /** 关闭配置中心窗口 */

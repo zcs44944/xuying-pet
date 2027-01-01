@@ -48,6 +48,31 @@
   textarea {
     user-select: text;
   }
+
+  /* 圆润可爱风的滚动条：细长胶囊、粉紫渐变、无箭头按钮 */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: linear-gradient(to bottom, #cdbaf9, #f9b8d8) padding-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(to bottom, #b9a4fb, #f79ecb) padding-box;
+  }
+
+  ::-webkit-scrollbar-corner,
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
 }
 
 /* ---------- 无边框窗口拖拽区域 ---------- */

@@ -102,6 +102,18 @@ export interface XuyingApi {
     onCostumeChanged: (listener: (payload: CostumeChangedPayload) => void) => () => void
   }
 
+  /** 独立窗口（配置中心 / 换装间）的最小化、最大化控制 */
+  windowControls: {
+    /** 最小化当前窗口 */
+    minimize: () => void
+    /** 最大化 / 还原当前窗口 */
+    toggleMaximize: () => void
+    /** 当前是否处于最大化 */
+    isMaximized: () => Promise<boolean>
+    /** 订阅最大化状态变化，返回取消订阅函数 */
+    onMaximizedChange: (listener: (maximized: boolean) => void) => () => void
+  }
+
   /** 配置中心（基础 / 外观 / 心情喂养设置） */
   settings: {
     /** 打开配置中心窗口 */

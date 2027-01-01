@@ -16,9 +16,10 @@ import {
   BongoCatSection,
   CharacterSection,
   DataSection,
-  FeedingSection,
   MoodSection,
 } from './sections'
+import { SectionIcon, sectionChipClass } from './icons'
+import { useWindowMaximized, WindowButtons } from '@/modules/window-controls'
 
 /** 读取全部设置（不触碰组件状态，便于在 effect 中安全调用） */
 function fetchSettings(): Promise<SettingsSnapshot> {
@@ -33,6 +34,7 @@ const GROUP_ORDER: readonly SettingsGroupId[] = ['pet', 'life', 'system']
  * 所有页面均读写主进程设置并立即生效；不含 AI 对话与音频设置（纯本地规则、无音频）。
  */
 export function SettingsPage(): React.JSX.Element {
+  const maximized = useWindowMaximized()
   const [snapshot, setSnapshot] = useState<SettingsSnapshot | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [active, setActive] = useState<SettingsSectionId>('basic')
@@ -181,18 +183,6 @@ export function SettingsPage(): React.JSX.Element {
             }}
           />
         )
-      case 'feeding':
-        return (
-          <FeedingSection
-            key={activeMeta.id}
-            tuning={snapshot.petTuning}
-            busy={busy}
-            notice={notice}
-            onSave={(value) => {
-              void runSave(() => window.xuying.settings.savePetTuning(value), '喂养参数已保存')
-            }}
-          />
-        )
       case 'bongocat':
         return <BongoCatSection key={activeMeta.id} />
       case 'weather':
@@ -220,31 +210,32 @@ export function SettingsPage(): React.JSX.Element {
   }
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-gradient-to-br from-[#fbf8ff] via-[#f7f2ff] to-[#fdeef8] text-ink">
+    // 窗口是透明的，这层圆角容器就是窗口的「圆角外壳」；最大化时改为直角铺满
+    <div
+      className={`flex h-full flex-col overflow-hidden bg-gradient-to-br from-[#fbf8ff] via-[#f7f2ff] to-[#fdeef8] text-ink ring-1 ring-[#ecdfff]/70 ${
+        maximized ? 'rounded-none' : 'rounded-[22px]'
+      }`}
+    >
       {/* 标题栏：只有中间的空白区域可拖动，关闭按钮位于拖拽区之外，避免被拖拽区吞掉点击 */}
-      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line/70 bg-white/75 px-4 backdrop-blur">
+      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line/70 bg-white/80 px-4 backdrop-blur">
         <img
           src={brandIcon}
           alt=""
           draggable={false}
-          className="h-7 w-7 rounded-[8px] shadow-[0_2px_6px_rgba(139,108,246,0.25)]"
+          className="h-7 w-7 rounded-full ring-2 ring-[#f3d9ff] shadow-[0_2px_8px_rgba(139,108,246,0.28)]"
         />
         <span className="text-[15px] font-semibold tracking-tight">配置中心</span>
-        <span className="text-[12px] text-ink-tertiary">小颖桌宠</span>
+        <span className="bg-gradient-to-r from-primary to-[#f472b6] bg-clip-text text-[12px] font-medium text-transparent">
+          小颖桌宠
+        </span>
         <div className="app-drag h-full min-w-0 flex-1" />
-        <button
-          type="button"
-          aria-label="关闭配置中心"
-          title="关闭"
-          onClick={() => {
+        <WindowButtons
+          onClose={() => {
             void window.xuying.settings.close().catch((closeError: unknown) => {
               console.error('[settings] 关闭窗口失败', closeError)
             })
           }}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-white text-[17px] leading-none text-ink-secondary transition-colors hover:border-danger hover:bg-danger hover:text-white"
-        >
-          ×
-        </button>
+        />
       </header>
 
       {error && !snapshot ? (
@@ -262,14 +253,17 @@ export function SettingsPage(): React.JSX.Element {
         </div>
       ) : (
         <div className="flex min-h-0 flex-1">
-          <aside className="w-[216px] shrink-0 overflow-y-auto border-r border-line/70 bg-white/55 px-3 py-4">
+          <aside className="w-[218px] shrink-0 overflow-y-auto border-r border-line/60 bg-gradient-to-b from-white/70 via-[#fdf7ff]/60 to-[#fff3f9]/60 px-3 py-4">
             <nav aria-label="设置导航" className="space-y-5">
               {GROUP_ORDER.map((group) => (
                 <div key={group}>
-                  <div className="mb-1.5 px-3 text-[11px] font-medium tracking-[0.12em] text-ink-tertiary">
-                    {SETTINGS_GROUPS[group]}
+                  <div className="mb-2 flex items-center gap-1.5 px-3">
+                    <span className="h-[6px] w-[6px] rounded-full bg-gradient-to-r from-primary/70 to-[#f9a8d4]" />
+                    <span className="text-[11px] font-semibold tracking-[0.14em] text-ink-tertiary">
+                      {SETTINGS_GROUPS[group]}
+                    </span>
                   </div>
-                  <div className="space-y-0.5">
+                  <div className="space-y-1">
                     {SETTINGS_SECTIONS.filter((section) => section.group === group).map(
                       (section) => {
                         const isActive = section.id === active
@@ -283,14 +277,28 @@ export function SettingsPage(): React.JSX.Element {
                               setNotice(null)
                               setResetNotice(null)
                             }}
-                            className={`flex w-full items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-left text-[14px] transition-all ${
+                            className={`group flex w-full items-center gap-2.5 rounded-full py-2 pl-2.5 pr-3 text-left text-[14px] transition-all ${
                               isActive
-                                ? 'bg-primary-soft font-semibold text-primary shadow-[0_4px_12px_rgba(139,108,246,0.14)]'
-                                : 'text-ink-secondary hover:bg-white hover:text-ink'
+                                ? 'bg-white font-semibold text-primary shadow-[0_6px_16px_rgba(139,108,246,0.16)] ring-1 ring-primary/25'
+                                : 'text-ink-secondary hover:bg-white/75 hover:text-ink'
                             }`}
                           >
-                            <span className="text-[17px] leading-none">{section.icon}</span>
+                            <span
+                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br transition-transform ${sectionChipClass(section.id)} ${
+                                isActive
+                                  ? 'scale-105 shadow-[0_4px_10px_rgba(139,108,246,0.22)]'
+                                  : 'group-hover:scale-105'
+                              }`}
+                            >
+                              <SectionIcon id={section.id} />
+                            </span>
                             <span className="flex-1">{section.label}</span>
+                            {isActive && (
+                              <span
+                                aria-hidden="true"
+                                className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-primary to-[#f472b6]"
+                              />
+                            )}
                           </button>
                         )
                       },

@@ -115,6 +115,24 @@ const api: XuyingApi = {
       }
     },
   },
+  windowControls: {
+    minimize: () => {
+      ipcRenderer.send(IPC_CHANNELS.windowMinimize)
+    },
+    toggleMaximize: () => {
+      ipcRenderer.send(IPC_CHANNELS.windowToggleMaximize)
+    },
+    isMaximized: () => ipcRenderer.invoke(IPC_CHANNELS.windowIsMaximized) as Promise<boolean>,
+    onMaximizedChange: (listener) => {
+      const handler = (_event: IpcRendererEvent, maximized: boolean): void => {
+        listener(maximized)
+      }
+      ipcRenderer.on(IPC_CHANNELS.windowMaximizedChanged, handler)
+      return () => {
+        ipcRenderer.off(IPC_CHANNELS.windowMaximizedChanged, handler)
+      }
+    },
+  },
   settings: {
     open: () => ipcRenderer.invoke(IPC_CHANNELS.settingsOpen) as Promise<void>,
     close: () => ipcRenderer.invoke(IPC_CHANNELS.settingsClose) as Promise<void>,

@@ -6,6 +6,7 @@ import type { BirthdayRecord, FestivalOccurrence } from '@shared/types/calendar'
 import type { CustomReminder, ReminderSettings, ReminderState } from '@shared/types/reminder'
 import type { WeatherSettings, WeatherState } from '@shared/types/weather'
 import { Card, FieldRow, SectionHeader, TextInput, ToggleSwitch, type Notice } from './controls'
+import { SectionIcon } from './icons'
 
 const SMALL_INPUT_CLASS =
   'rounded-[10px] border border-line bg-surface-2/60 px-2.5 py-1.5 text-[13px] text-ink outline-none transition-colors focus:border-primary focus:bg-white'
@@ -88,7 +89,7 @@ export function WeatherSection(): React.JSX.Element {
   return (
     <div>
       <SectionHeader
-        icon="🌤️"
+        icon={<SectionIcon id="weather" size={24} />}
         title="天气设置"
         description="接入 Open-Meteo 免费天气接口（无需 API Key）：手动设置城市后，小颖会在要下雨、降温、大风时提醒你。"
       />
@@ -131,7 +132,7 @@ export function WeatherSection(): React.JSX.Element {
                   '城市已更新，天气已获取',
                 )
               }}
-              className="rounded-control bg-primary px-3.5 py-1.5 text-[13px] font-medium text-white shadow-[0_6px_16px_rgba(139,108,246,0.28)] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-full bg-primary px-3.5 py-1.5 text-[13px] font-medium text-white shadow-[0_6px_16px_rgba(139,108,246,0.28)] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
             >
               保存城市
             </button>
@@ -344,7 +345,7 @@ export function FestivalSection(): React.JSX.Element {
   return (
     <div>
       <SectionHeader
-        icon="🏮"
+        icon={<SectionIcon id="festival" size={24} />}
         title="节日节气"
         description="公历节日、农历节日与二十四节气都会记得。传统习俗各有不同，默认文案不喜欢可以改成你自己的话。"
       />
@@ -633,7 +634,7 @@ export function BirthdaySection(): React.JSX.Element {
   return (
     <div>
       <SectionHeader
-        icon="🎂"
+        icon={<SectionIcon id="birthday" size={24} />}
         title="生日纪念"
         description="设置小颖的生日、你的生日与重要纪念日；当天会送上祝福和礼物动画，也可以提前几天提醒你。"
       />
@@ -737,7 +738,7 @@ export function BirthdaySection(): React.JSX.Element {
               onClick={() => {
                 void handleSave()
               }}
-              className="rounded-control bg-primary px-5 py-2 text-[14px] font-medium text-white shadow-[0_6px_16px_rgba(139,108,246,0.28)] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-full bg-primary px-5 py-2 text-[14px] font-medium text-white shadow-[0_6px_16px_rgba(139,108,246,0.28)] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
             >
               保存
             </button>
@@ -831,7 +832,7 @@ export function ReminderSection(): React.JSX.Element {
   return (
     <div>
       <SectionHeader
-        icon="⏰"
+        icon={<SectionIcon id="timer" size={24} />}
         title="时间提醒"
         description="整点报时、久坐提醒、睡觉提醒与自定义日程；也可以设置勿扰时段，让小颖安静一会儿。"
       />
@@ -1056,7 +1057,7 @@ export function ReminderSection(): React.JSX.Element {
               onClick={() => {
                 void handleSave()
               }}
-              className="rounded-control bg-primary px-5 py-2 text-[14px] font-medium text-white shadow-[0_6px_16px_rgba(139,108,246,0.28)] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-full bg-primary px-5 py-2 text-[14px] font-medium text-white shadow-[0_6px_16px_rgba(139,108,246,0.28)] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
             >
               保存全部
             </button>

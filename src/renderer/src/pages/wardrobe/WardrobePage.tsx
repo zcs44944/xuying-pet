@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { COSTUME_CATEGORY_LABELS, SEASON_META, type WardrobeSnapshot } from '@shared/types/costume'
 import { getCostumeImageUrl } from '@/modules/costume/images'
+import { useWindowMaximized, WindowButtons } from '@/modules/window-controls'
 
 /** 读取衣柜快照（不触碰组件状态，便于在 effect 中安全调用） */
 function fetchWardrobe(): Promise<WardrobeSnapshot> {
@@ -22,6 +23,7 @@ function formatLastWorn(timestamp: number | null): string {
  * 右侧展示当前穿着的大图与信息；支持随机换装与本季推荐标识；数据经 IPC 由主进程持久化。
  */
 export function WardrobePage(): React.JSX.Element {
+  const maximized = useWindowMaximized()
   const [wardrobe, setWardrobe] = useState<WardrobeSnapshot | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -121,7 +123,12 @@ export function WardrobePage(): React.JSX.Element {
   }
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-gradient-to-br from-[#fbf8ff] via-[#f7f2ff] to-[#fdeef8] text-ink">
+    // 窗口是透明的，这层圆角容器就是窗口的「圆角外壳」；最大化时改为直角铺满
+    <div
+      className={`flex h-full flex-col overflow-hidden bg-gradient-to-br from-[#fbf8ff] via-[#f7f2ff] to-[#fdeef8] text-ink ring-1 ring-[#ecdfff]/70 ${
+        maximized ? 'rounded-none' : 'rounded-[22px]'
+      }`}
+    >
       {/* 标题栏：只有中间空白区域可拖动，按钮位于拖拽区之外 */}
       <header className="flex h-14 shrink-0 items-center gap-3 px-6">
         <div className="min-w-0">
@@ -143,19 +150,13 @@ export function WardrobePage(): React.JSX.Element {
         >
           🎲 随机换装
         </button>
-        <button
-          type="button"
-          aria-label="关闭换装间"
-          title="关闭"
-          onClick={() => {
+        <WindowButtons
+          onClose={() => {
             void window.xuying.wardrobe.close().catch((closeError: unknown) => {
               console.error('[wardrobe] 关闭窗口失败', closeError)
             })
           }}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-[18px] leading-none text-ink-secondary transition-colors hover:border-danger hover:bg-danger hover:text-white"
-        >
-          ×
-        </button>
+        />
       </header>
 
       {error ? (

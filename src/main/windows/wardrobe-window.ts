@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { BrowserWindow, shell } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { APP_NAME } from '@shared/constants'
+import { IPC_CHANNELS } from '@shared/ipc/channels'
 import { getResourcePath } from '../utils/paths'
 
 /** 换装间窗口尺寸 */
@@ -36,9 +37,11 @@ export function createWardrobeWindow(): BrowserWindow {
     minHeight: WARDROBE_WINDOW.minHeight,
     show: true,
     frame: false,
-    backgroundColor: '#fbf8ff',
+    // 透明背景 + 渲染层圆角容器，窗口四角呈可爱的圆角（Win10/11 均一致）
+    transparent: true,
+    backgroundColor: '#00000000',
     resizable: true,
-    maximizable: false,
+    maximizable: true,
     fullscreenable: false,
     autoHideMenuBar: true,
     title: `${APP_NAME} · 换装间`,
@@ -52,6 +55,13 @@ export function createWardrobeWindow(): BrowserWindow {
   })
 
   wardrobeWindow = win
+
+  win.on('maximize', () => {
+    win.webContents.send(IPC_CHANNELS.windowMaximizedChanged, true)
+  })
+  win.on('unmaximize', () => {
+    win.webContents.send(IPC_CHANNELS.windowMaximizedChanged, false)
+  })
 
   win.on('closed', () => {
     wardrobeWindow = null

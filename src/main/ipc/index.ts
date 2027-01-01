@@ -249,6 +249,27 @@ export function registerIpcHandlers(): void {
     showSettingsWindow()
   })
 
+  // 独立窗口（配置中心 / 换装间）的最小化与最大化控制：按发送者定位窗口
+  ipcMain.on(IPC_CHANNELS.windowMinimize, (event) => {
+    BrowserWindow.fromWebContents(event.sender)?.minimize()
+  })
+
+  ipcMain.on(IPC_CHANNELS.windowToggleMaximize, (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    if (!win) {
+      return
+    }
+    if (win.isMaximized()) {
+      win.unmaximize()
+    } else {
+      win.maximize()
+    }
+  })
+
+  ipcMain.handle(IPC_CHANNELS.windowIsMaximized, (event): boolean => {
+    return BrowserWindow.fromWebContents(event.sender)?.isMaximized() ?? false
+  })
+
   ipcMain.handle(IPC_CHANNELS.settingsClose, (): void => {
     closeSettingsWindow()
   })

@@ -8,20 +8,21 @@ export interface Notice {
 
 /** 次要按钮 / 卡片按钮的统一外观 */
 export const GHOST_BUTTON_CLASS =
-  'rounded-control border border-line bg-white px-4 py-2 text-[13px] font-medium text-ink transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50'
+  'rounded-full border border-line bg-white px-4 py-2 text-[13px] font-medium text-ink transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50'
 
 /** 主按钮的统一外观 */
 export const PRIMARY_BUTTON_CLASS =
-  'rounded-control bg-primary px-5 py-2.5 text-[14px] font-medium text-white shadow-[0_8px_20px_rgba(139,108,246,0.30)] transition-transform hover:bg-[#7c5cf0] active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-tertiary disabled:shadow-none'
+  'rounded-full bg-gradient-to-r from-primary to-[#f472b6] px-6 py-2.5 text-[14px] font-semibold text-white shadow-[0_8px_20px_rgba(139,108,246,0.30)] transition-transform hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:from-line disabled:to-line disabled:text-ink-tertiary disabled:shadow-none'
 
-/** 页面标题区：渐变图标块 + 标题 + 说明 */
+/** 页面标题区：可爱圆形图标 + 标题 + 说明 */
 export function SectionHeader({
   icon,
   title,
   description,
   extra,
 }: {
-  icon: string
+  /** 页面图标（自绘 SVG，由 `SectionIcon` 提供） */
+  icon: ReactNode
   title: string
   description: string
   extra?: ReactNode
@@ -29,11 +30,11 @@ export function SectionHeader({
   return (
     <header className="mb-5 flex items-start justify-between gap-4">
       <div className="flex items-start gap-3.5">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px] bg-gradient-to-br from-[#efe8ff] to-[#fdeef8] text-[22px] leading-none shadow-[0_4px_12px_rgba(139,108,246,0.14)]">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[17px] bg-gradient-to-br from-white to-[#fdeef8] shadow-[0_5px_14px_rgba(139,108,246,0.16)] ring-1 ring-white">
           {icon}
         </span>
         <div className="min-w-0">
-          <h2 className="text-[20px] leading-7 font-semibold tracking-tight text-ink">{title}</h2>
+          <h2 className="text-[20px] leading-7 font-bold tracking-tight text-ink">{title}</h2>
           <p className="mt-1 max-w-[560px] text-[13px] leading-5 text-ink-secondary">
             {description}
           </p>
@@ -41,6 +42,13 @@ export function SectionHeader({
       </div>
       {extra}
     </header>
+  )
+}
+
+/** 卡片标题前的小圆点装饰 */
+function CardDot(): React.JSX.Element {
+  return (
+    <span className="inline-flex items-center gap-1.5 before:h-[7px] before:w-[7px] before:rounded-full before:bg-gradient-to-br before:from-primary before:to-[#f472b6] before:content-['']" />
   )
 }
 
@@ -55,10 +63,15 @@ export function Card({
   children: ReactNode
 }): React.JSX.Element {
   return (
-    <section className="mb-4 rounded-[20px] border border-line/80 bg-white/90 p-5 shadow-[0_6px_22px_rgba(139,108,246,0.07)]">
+    <section className="mb-4 rounded-[22px] border border-line/70 bg-white/92 p-5 shadow-[0_6px_22px_rgba(139,108,246,0.08)]">
       {(title !== undefined || extra !== undefined) && (
         <div className="mb-4 flex items-center justify-between gap-3">
-          {title !== undefined && <h3 className="text-[15px] font-semibold text-ink">{title}</h3>}
+          {title !== undefined && (
+            <h3 className="flex items-center gap-1.5 text-[15px] font-semibold text-ink">
+              <CardDot />
+              {title}
+            </h3>
+          )}
           {extra}
         </div>
       )}
@@ -120,8 +133,8 @@ export function ToggleSwitch({
       onClick={() => {
         onChange(!checked)
       }}
-      className={`relative h-7 w-12 rounded-full p-[3px] transition-colors ${
-        checked ? 'bg-primary' : 'bg-line'
+      className={`relative h-7 w-12 rounded-full p-[3px] transition-all ${
+        checked ? 'bg-gradient-to-r from-primary to-[#f472b6] ring-2 ring-primary/20' : 'bg-line'
       }`}
     >
       <span

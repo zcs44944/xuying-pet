@@ -15,7 +15,6 @@ import {
   APPEARANCE_LIMITS,
   DECAY_SPEEDS,
   DECAY_SPEED_LABELS,
-  FULLNESS_LIMIT_RANGE,
   TEASE_LEVELS,
   TEASE_LEVEL_LABELS,
   type AppearanceSettings,
@@ -25,6 +24,7 @@ import {
   type TeaseLevel,
 } from '@shared/types/settings'
 import brandIcon from '@/assets/brand/icon.png'
+import { SectionIcon } from './icons'
 import { getCostumeImageUrl } from '@/modules/costume/images'
 import {
   Card,
@@ -82,7 +82,7 @@ export function BasicSection({
   return (
     <div>
       <SectionHeader
-        icon="⚙️"
+        icon={<SectionIcon id="basic" size={24} />}
         title="基础设置"
         description="小颖的名字、她对你的称呼，以及开机启动。修改后桌宠会立刻更新。"
       />
@@ -180,7 +180,7 @@ export function AppearanceSection({
   return (
     <div>
       <SectionHeader
-        icon="🪟"
+        icon={<SectionIcon id="appearance" size={24} />}
         title="桌宠外观"
         description="拖动滑块时小颖会立刻变大变小 / 变透明，松手后自动记住；小颖的轮廓和气泡之外都点击穿透到桌面，置顶可在托盘右键菜单切换。"
       />
@@ -217,7 +217,7 @@ export function AppearanceSection({
           <button
             type="button"
             onClick={onResetPosition}
-            className="rounded-control border border-line bg-white px-4 py-2 text-[14px] text-ink transition-colors hover:border-primary hover:text-primary"
+            className="rounded-full border border-line bg-white px-4 py-2 text-[14px] text-ink transition-colors hover:border-primary hover:text-primary"
           >
             重置位置
           </button>
@@ -303,7 +303,7 @@ export function CharacterSection(): React.JSX.Element {
   return (
     <div>
       <SectionHeader
-        icon="👗"
+        icon={<SectionIcon id="character" size={24} />}
         title="角色形象"
         description="小颖目前是默认角色，衣柜里的衣服点一下就会立刻换上，不需要再确认；心形可以收藏喜欢的衣服。"
         extra={
@@ -439,7 +439,7 @@ export function MoodSection({
   return (
     <div>
       <SectionHeader
-        icon="🧠"
+        icon={<SectionIcon id="mood" size={24} />}
         title="心情养成"
         description="控制心情 / 精力 / 饱腹随时间的衰减速度，以及小颖吐槽你的力度；夜间心情衰减减半、精力恢复的规则保持生效。"
       />
@@ -526,55 +526,6 @@ export function MoodSection({
   )
 }
 
-/** 喂养设置：饱腹阈值 */
-export function FeedingSection({
-  tuning,
-  busy,
-  notice,
-  onSave,
-}: SectionProps & {
-  tuning: PetTuningSettings
-  onSave: (value: PetTuningSettings) => void
-}): React.JSX.Element {
-  const [fullnessLimit, setFullnessLimit] = useState(tuning.fullnessLimit)
-
-  return (
-    <div>
-      <SectionHeader
-        icon="🍚"
-        title="喂养设置"
-        description="设定小颖什么时候会摸着肚子说“吃不下啦”。"
-      />
-      <Card title="饱腹阈值">
-        <FieldRow
-          label="拒绝投喂阈值"
-          hint={`饱腹达到 ${fullnessLimit} 后，继续喂食会被拒绝并提示吃不下`}
-        >
-          <Slider
-            label="饱腹阈值"
-            min={FULLNESS_LIMIT_RANGE.min}
-            max={FULLNESS_LIMIT_RANGE.max}
-            step={1}
-            value={fullnessLimit}
-            onChange={setFullnessLimit}
-          />
-        </FieldRow>
-        <p className="mt-3 text-[12px] text-ink-tertiary">
-          可调范围 {FULLNESS_LIMIT_RANGE.min} ~ {FULLNESS_LIMIT_RANGE.max}，默认
-          90；修改后立即生效。
-        </p>
-      </Card>
-      <SaveBar
-        busy={busy}
-        notice={notice}
-        onSave={() => {
-          onSave({ decaySpeed: tuning.decaySpeed, fullnessLimit, teaseLevel: tuning.teaseLevel })
-        }}
-      />
-    </div>
-  )
-}
-
 /** 关于：版本信息与项目链接 */
 export function AboutSection(): React.JSX.Element {
   const [info, setInfo] = useState<AppInfo | null>(null)
@@ -604,7 +555,11 @@ export function AboutSection(): React.JSX.Element {
 
   return (
     <div>
-      <SectionHeader icon="ℹ️" title="关于" description="小颖桌宠 · 会陪你生活的 Q 版桌面桌宠。" />
+      <SectionHeader
+        icon={<SectionIcon id="about" size={24} />}
+        title="关于"
+        description="小颖桌宠 · 会陪你生活的 Q 版桌面桌宠。"
+      />
       <Card>
         <div className="flex items-center gap-4">
           <img
@@ -737,7 +692,7 @@ export function BongoCatSection(): React.JSX.Element {
   return (
     <div>
       <SectionHeader
-        icon="⌨️"
+        icon={<SectionIcon id="bongocat" size={24} />}
         title="BongoCat"
         description="开启后，小颖面前会出现独立键帽（没有键盘底座）：默认只显示 W / A / S / D 四个键，可在下方自定义要显示的按键；按哪个亮哪个，鼠标左键 / 右键 / 中键按哪个亮哪个，滚动滚轮时中键常亮；所有监听默认关闭。"
       />
@@ -815,7 +770,7 @@ export function BongoCatSection(): React.JSX.Element {
                         'BongoCat 键鼠跟随已开启',
                       )
                     }}
-                    className="rounded-control bg-primary px-3.5 py-1.5 text-[13px] font-medium text-white shadow-[0_6px_16px_rgba(139,108,246,0.28)] transition-transform active:scale-[0.98] disabled:opacity-50"
+                    className="rounded-full bg-primary px-3.5 py-1.5 text-[13px] font-medium text-white shadow-[0_6px_16px_rgba(139,108,246,0.28)] transition-transform active:scale-[0.98] disabled:opacity-50"
                   >
                     我已了解，开启跟随
                   </button>
@@ -1103,7 +1058,7 @@ export function DataSection({ onReload }: { onReload: () => void }): React.JSX.E
   return (
     <div>
       <SectionHeader
-        icon="💾"
+        icon={<SectionIcon id="data" size={24} />}
         title="数据管理"
         description="本地数据保存在应用数据目录的 xuying-pet.db 中；这里可以备份、恢复，也可以导出 / 导入可分享的配置。"
       />
@@ -1156,7 +1111,7 @@ export function DataSection({ onReload }: { onReload: () => void }): React.JSX.E
             type="button"
             disabled={busy}
             onClick={handleBackup}
-            className="rounded-control bg-primary px-4 py-1.5 text-[13px] font-medium text-white shadow-[0_6px_16px_rgba(139,108,246,0.28)] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-full bg-primary px-4 py-1.5 text-[13px] font-medium text-white shadow-[0_6px_16px_rgba(139,108,246,0.28)] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
             立即备份
           </button>
