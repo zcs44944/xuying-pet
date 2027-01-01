@@ -30,9 +30,10 @@ const KEY_LAYOUT: Record<BongoKeyName, { col: number; row: number; label: string
 
 /** 键帽按下时的颜色 */
 const KEY_PRESSED_FILL = '#b79cff'
-/** 鼠标左键 / 右键按下时的颜色（左粉右紫，一眼分清） */
+/** 鼠标左键 / 右键 / 中键亮起时的颜色（左粉、右紫、中青，一眼分清） */
 const MOUSE_LEFT_PRESSED_FILL = '#ff9fc7'
 const MOUSE_RIGHT_PRESSED_FILL = '#b79cff'
+const MOUSE_MIDDLE_PRESSED_FILL = '#6fd3c7'
 const MOUSE_BUTTON_FILL = '#f6f1ff'
 
 interface BongoDeskProps {
@@ -44,8 +45,10 @@ interface BongoDeskProps {
   fast: boolean
   /** 当前敲击脉冲（只会包含真实按下的 W / A / S / D） */
   keyPulse: BongoKeyPulse | null
-  /** 当前鼠标点击脉冲（只会包含真实按下的 left / right） */
+  /** 当前鼠标点击脉冲（只会包含真实按下的 left / right / middle） */
   clickPulse: BongoClickPulse | null
+  /** 是否正在滚动滚轮（滚动时中键常亮） */
+  wheelActive: boolean
   /** 鼠标道具的跟随偏移 */
   mouseOffset: { x: number; y: number }
 }
@@ -53,7 +56,8 @@ interface BongoDeskProps {
 /**
  * BongoCat 模式的键鼠桌面道具（纯 SVG，随桌宠一起缩放）：
  * - 键盘：只画 W / A / S / D 四个键，真实按下哪个键就只点亮并按下哪个键；
- * - 鼠标：分左右两半，点左键只亮左键、点右键只亮右键，同时冒出爱心；
+ * - 鼠标：左键 / 右键 / 中键各自独立——点哪边亮哪边、点中键亮中键，并冒出爱心；
+ *   滚动滚轮时中键**保持常亮**（松开滚轮一段时间后熄灭）；
  * - 鼠标整体跟随真实鼠标滑动方向滑动。
  * 只负责「画」和「动」，输入来源见 {@link useBongoCat}。
  */
@@ -63,6 +67,7 @@ export function BongoDesk({
   fast,
   keyPulse,
   clickPulse,
+  wheelActive,
   mouseOffset,
 }: BongoDeskProps): React.JSX.Element {
   const pressedKeys = new Set(keyPulse?.keys ?? [])
@@ -71,6 +76,8 @@ export function BongoDesk({
   const clickPulseId = clickPulse?.id ?? 0
   const leftPressed = pressedButtons.has('left')
   const rightPressed = pressedButtons.has('right')
+  const middleClicked = pressedButtons.has('middle')
+  const middleLit = middleClicked || wheelActive
 
   return (
     <div
@@ -206,15 +213,15 @@ export function BongoDesk({
                 <rect
                   x="3"
                   y="3"
-                  width="13"
+                  width="11.5"
                   height="17"
-                  rx="6.5"
+                  rx="5.5"
                   fill={leftPressed ? MOUSE_LEFT_PRESSED_FILL : MOUSE_BUTTON_FILL}
                   stroke={leftPressed ? '#f07cab' : 'transparent'}
                   strokeWidth="1"
                 />
                 <text
-                  x="9.5"
+                  x="8.75"
                   y="13"
                   textAnchor="middle"
                   dominantBaseline="central"
@@ -225,6 +232,51 @@ export function BongoDesk({
                   L
                 </text>
               </g>
+              {/* 中键（滚轮）：点击中键亮起；滚动滚轮时持续常亮，停止滚动后熄灭 */}
+              <g
+                key={middleClicked ? `middle-${clickPulseId}` : 'middle'}
+                data-mouse-button="middle"
+                data-pressed={middleLit ? 'true' : 'false'}
+                data-scrolling={wheelActive ? 'true' : 'false'}
+                className={
+                  middleClicked || wheelActive
+                    ? 'bongo-mouse-key bongo-mouse-wheel-lit'
+                    : 'bongo-mouse-key'
+                }
+              >
+                <rect
+                  x="15.2"
+                  y="4.5"
+                  width="3.6"
+                  height="12"
+                  rx="1.8"
+                  fill={middleLit ? MOUSE_MIDDLE_PRESSED_FILL : MOUSE_BUTTON_FILL}
+                  stroke={middleLit ? '#3fb3a6' : '#d7c8f7'}
+                  strokeWidth="1"
+                />
+                <line
+                  x1="17"
+                  y1="7.4"
+                  x2="17"
+                  y2="11"
+                  stroke={middleLit ? '#ffffff' : '#d7c8f7'}
+                  strokeWidth="1.1"
+                  strokeLinecap="round"
+                />
+                {wheelActive && (
+                  <>
+                    <path
+                      d="M15.4 17.8 L17 19.4 L18.6 17.8"
+                      fill="none"
+                      stroke="#3fb3a6"
+                      strokeWidth="1.1"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="bongo-wheel-hint"
+                    />
+                  </>
+                )}
+              </g>
               {/* 右键：只有真实按下右键才亮 */}
               <g
                 key={rightPressed ? `right-${clickPulseId}` : 'right'}
@@ -233,17 +285,17 @@ export function BongoDesk({
                 className={rightPressed ? 'bongo-mouse-key bongo-mouse-button' : 'bongo-mouse-key'}
               >
                 <rect
-                  x="18"
+                  x="19.5"
                   y="3"
-                  width="13"
+                  width="11.5"
                   height="17"
-                  rx="6.5"
+                  rx="5.5"
                   fill={rightPressed ? MOUSE_RIGHT_PRESSED_FILL : MOUSE_BUTTON_FILL}
                   stroke={rightPressed ? '#977cf5' : 'transparent'}
                   strokeWidth="1"
                 />
                 <text
-                  x="24.5"
+                  x="25.25"
                   y="13"
                   textAnchor="middle"
                   dominantBaseline="central"
@@ -254,7 +306,6 @@ export function BongoDesk({
                   R
                 </text>
               </g>
-              <rect x="15.4" y="8" width="3.2" height="8" rx="1.6" fill="#d7c8f7" />
               <text
                 x="17"
                 y="39"

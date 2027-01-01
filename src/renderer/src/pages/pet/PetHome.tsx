@@ -3,7 +3,6 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { PET_STAGE_INSET, PET_STAGE_SIZE } from '@shared/constants'
 import type { BongoKeyName } from '@shared/types/bongocat'
 import type { EffectName } from '@shared/types/character'
-import type { PetPosition } from '@shared/types/pet-window'
 import { eventBus } from '@/core/event-bus'
 import { useBongoCat } from '@/hooks/use-bongo-cat'
 import { useMoodReaction } from '@/hooks/use-mood-reaction'
@@ -56,8 +55,6 @@ interface DragSession {
   pointerId: number
   startScreenX: number
   startScreenY: number
-  startWindowX: number
-  startWindowY: number
   moved: boolean
 }
 
@@ -73,10 +70,11 @@ interface DragSession {
  * 交互：单击随机反应、双击 / 右键打开菜单、按住拖动并记忆位置。
  */
 export function PetHome(): React.JSX.Element {
-  const [position, setPosition] = useState<PetPosition | null>(null)
   const [scale, setScale] = useState(1)
   const [isDragging, setIsDragging] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
+  // 快捷菜单的打开位置（右键 / 双击在小颖身体上的落点，窗口坐标）；null 表示菜单关闭
+  const [menuAnchor, setMenuAnchor] = useState<{ x: number; y: number } | null>(null)
+  const menuOpen = menuAnchor !== null
   const dragRef = useRef<DragSession | null>(null)
   const lastClickAtRef = useRef(0)
   const tapRef = useRef<HTMLDivElement>(null)
@@ -97,24 +95,18 @@ export function PetHome(): React.JSX.Element {
       .getState()
       .then((state) => {
         if (!disposed) {
-          setPosition(state.position)
           setScale(state.appearance.scale)
         }
       })
       .catch((error: unknown) => {
         console.error('[pet] 读取窗口状态失败', error)
       })
-    // 主进程重置窗口位置时同步拖动基准
-    const offMoved = window.xuying.petWindow.onMoved((nextPosition) => {
-      setPosition(nextPosition)
-    })
     // 设置页拖动大小 / 不透明度滑块时实时同步缩放
     const offAppearance = window.xuying.petWindow.onAppearance((appearance) => {
       setScale(appearance.scale)
     })
     return () => {
       disposed = true
-      offMoved()
       offAppearance()
     }
   }, [])
@@ -144,7 +136,7 @@ export function PetHome(): React.JSX.Element {
     }
   }, [keyPulseId, keyName, keyFast])
 
-  // BongoCat：鼠标左键 / 右键点击时主体轻轻按一下
+  // BongoCat：鼠标左键 / 右键 / 中键点击时主体轻轻按一下
   const clickPulseId = bongo.clickPulse?.id ?? 0
   useEffect(() => {
     const node = tapRef.current
@@ -164,76 +156,95 @@ export function PetHome(): React.JSX.Element {
     }
   }, [clickPulseId])
 
-  const handlePointerDown = useCallback(
-    (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (event.button !== 0 || !position) {
-        return
-      }
-      event.currentTarget.setPointerCapture(event.pointerId)
-      dragRef.current = {
-        pointerId: event.pointerId,
-        startScreenX: event.screenX,
-        startScreenY: event.screenY,
-        startWindowX: position.x,
-        startWindowY: position.y,
-        moved: false,
-      }
-    },
-    [position],
-  )
+  const handlePointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) {
+      return
+    }
+    event.currentTarget.setPointerCapture(event.pointerId)
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startScreenX: event.screenX,
+      startScreenY: event.screenY,
+      moved: false,
+    }
+    // 按下的瞬间就记住抓取偏移（此时窗口还没移动），松手时才能与光标严丝合缝
+    window.xuying.petWindow.dragArm()
+  }, [])
 
   const handlePointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current
     if (drag?.pointerId !== event.pointerId) {
       return
     }
+    if (drag.moved) {
+      // 拖动开始后由主进程按系统光标坐标定位窗口，这里不再用事件坐标累加，避免漂移
+      return
+    }
     const deltaX = event.screenX - drag.startScreenX
     const deltaY = event.screenY - drag.startScreenY
-    if (!drag.moved && Math.hypot(deltaX, deltaY) < DRAG_THRESHOLD_PX) {
+    if (Math.hypot(deltaX, deltaY) < DRAG_THRESHOLD_PX) {
       return
     }
-    if (!drag.moved) {
-      drag.moved = true
-      setIsDragging(true)
-      eventBus.emit('pet:drag-start', { at: Date.now() })
-    }
-    window.xuying.petWindow.move(drag.startWindowX + deltaX, drag.startWindowY + deltaY)
+    drag.moved = true
+    setIsDragging(true)
+    // 主进程记录抓取偏移并每帧按光标位置移动窗口：光标到哪，桌宠就到哪
+    window.xuying.petWindow.dragStart()
+    eventBus.emit('pet:drag-start', { at: Date.now() })
   }, [])
 
-  const handlePointerEnd = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current
-    if (drag?.pointerId !== event.pointerId) {
-      return
-    }
-    dragRef.current = null
-    setIsDragging(false)
+  const finishDrag = useCallback(() => {
+    eventBus.emit('pet:drag-end', { at: Date.now() })
+    void window.xuying.petWindow.dragEnd(true).catch((error: unknown) => {
+      console.error('[pet] 提交窗口位置失败', error)
+    })
+  }, [])
 
-    if (!drag.moved) {
-      const now = Date.now()
-      const isDoubleClick = now - lastClickAtRef.current <= DOUBLE_CLICK_INTERVAL_MS
-      lastClickAtRef.current = isDoubleClick ? 0 : now
-      if (isDoubleClick) {
-        // 双击：打开快捷交互菜单
-        setMenuOpen(true)
+  const handlePointerEnd = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      const drag = dragRef.current
+      if (drag?.pointerId !== event.pointerId) {
         return
       }
-      // 单击：由动画引擎随机播放互动反应，对话模块接话说一句
-      eventBus.emit('pet:clicked', { at: now })
-      return
-    }
+      dragRef.current = null
+      setIsDragging(false)
 
-    eventBus.emit('pet:drag-end', { at: Date.now() })
-    const deltaX = event.screenX - drag.startScreenX
-    const deltaY = event.screenY - drag.startScreenY
-    void window.xuying.petWindow
-      .commitPosition(drag.startWindowX + deltaX, drag.startWindowY + deltaY, true)
-      .then((finalPosition) => {
-        setPosition(finalPosition)
-      })
-      .catch((error: unknown) => {
-        console.error('[pet] 提交窗口位置失败', error)
-      })
-  }, [])
+      if (!drag.moved) {
+        const now = Date.now()
+        const isDoubleClick = now - lastClickAtRef.current <= DOUBLE_CLICK_INTERVAL_MS
+        lastClickAtRef.current = isDoubleClick ? 0 : now
+        if (isDoubleClick) {
+          // 双击：在点击处打开快捷交互菜单
+          setMenuAnchor({ x: event.clientX, y: event.clientY })
+          return
+        }
+        // 单击（未超过拖动阈值）：清理按下时记录的抓取偏移，保持窗口原地不动
+        window.xuying.petWindow.dragCancel()
+        eventBus.emit('pet:clicked', { at: now })
+        return
+      }
+
+      finishDrag()
+    },
+    [finishDrag],
+  )
+
+  // 指针被系统取消或丢失捕获时也安全收尾，避免主进程一直跟随光标
+  const handlePointerAbort = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      const drag = dragRef.current
+      if (drag?.pointerId !== event.pointerId) {
+        return
+      }
+      dragRef.current = null
+      setIsDragging(false)
+      if (drag.moved) {
+        finishDrag()
+      } else {
+        window.xuying.petWindow.dragCancel()
+      }
+    },
+    [finishDrag],
+  )
 
   const effectClass = EFFECT_CLASS[animation.effect]
   const effectStyle =
@@ -253,7 +264,8 @@ export function PetHome(): React.JSX.Element {
       className="pointer-events-none relative h-full w-full bg-transparent"
       onContextMenu={(event) => {
         event.preventDefault()
-        setMenuOpen(true)
+        // 在右键点击的小颖身体位置弹出快捷菜单（喂食 / 饮料 / 换装 / 设置等）
+        setMenuAnchor({ x: event.clientX, y: event.clientY })
       }}
     >
       {/* 舞台：固定在窗口右下角，缩放以右下角为锚点（窗口尺寸不变） */}
@@ -291,7 +303,8 @@ export function PetHome(): React.JSX.Element {
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerEnd}
-            onPointerCancel={handlePointerEnd}
+            onPointerCancel={handlePointerAbort}
+            onLostPointerCapture={handlePointerAbort}
           >
             {/* 敲击层：键盘敲击 / 鼠标点击时由 Web Animations API 驱动轻点 */}
             <div ref={tapRef} className="h-full w-full">
@@ -318,6 +331,7 @@ export function PetHome(): React.JSX.Element {
                 fast={bongo.fast}
                 keyPulse={bongo.keyPulse}
                 clickPulse={bongo.clickPulse}
+                wheelActive={bongo.wheelActive}
                 mouseOffset={bongo.mouseOffset}
               />
             )}
@@ -326,10 +340,11 @@ export function PetHome(): React.JSX.Element {
       </div>
 
       {/* 快捷交互菜单 */}
-      {menuOpen && (
+      {menuAnchor && (
         <PetMenu
+          anchor={menuAnchor}
           onClose={() => {
-            setMenuOpen(false)
+            setMenuAnchor(null)
           }}
         />
       )}

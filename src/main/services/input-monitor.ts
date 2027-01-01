@@ -14,15 +14,17 @@ export interface MouseMoveDelta {
 }
 
 /**
- * 钩子后端：只把「按键码 / 鼠标键编码 / 鼠标位移」交给监听器做白名单判断。
+ * 钩子后端：只把「按键码 / 鼠标键编码 / 鼠标位移 / 是否滚动」交给监听器做白名单判断。
  * - 键盘只读取 `keycode` 数字用于比对 W / A / S / D（不读取字符、修饰键状态）；
- * - 鼠标点击只读取 `button` 数字用于区分左键 / 右键；
- * - 鼠标移动只读取相邻两次坐标的差，坐标本身不保存。
+ * - 鼠标点击只读取 `button` 数字用于区分左键 / 右键 / 中键；
+ * - 鼠标移动只读取相邻两次坐标的差，坐标本身不保存；
+ * - 鼠标滚轮只回调「滚动发生了」，不读取方向与幅度。
  */
 export interface InputHookBackend {
   onKeyDown(listener: (keycode?: number) => void): void
   onMouseDown(listener: (button?: number) => void): void
   onMouseMove(listener: (delta?: MouseMoveDelta) => void): void
+  onWheel(listener: () => void): void
   start(): void
   stop(): void
 }
@@ -41,6 +43,7 @@ export const INPUT_THROTTLE_MS: Record<InputActivityType, number> = {
   keyboard: 120,
   'mouse-click': 80,
   'mouse-move': 150,
+  'mouse-wheel': 100,
 }
 
 /** 单次原始事件携带的细节（只有白名单判断需要的编码 / 位移） */
@@ -59,7 +62,7 @@ interface PendingState {
   dirY: number
   /** 聚合窗口内按下的 W / A / S / D（去重、保序） */
   keys: BongoKeyName[]
-  /** 聚合窗口内按下的鼠标左 / 右键（去重、保序） */
+  /** 聚合窗口内按下的鼠标左 / 右键 / 中键（去重、保序） */
   buttons: BongoMouseButton[]
   /** 窗口结束时的补发定时器（键盘 / 鼠标点击需要及时点亮，不等下一次事件） */
   timer: ReturnType<typeof setTimeout> | null
@@ -80,6 +83,7 @@ interface UiohookModule {
     on(event: 'keydown', listener: (event: UiohookKeyboardEvent) => void): void
     on(event: 'mousedown', listener: (event: UiohookMouseEvent) => void): void
     on(event: 'mousemove', listener: (event: UiohookMouseEvent) => void): void
+    on(event: 'wheel', listener: () => void): void
     start(): void
     stop(): void
   }
@@ -146,6 +150,12 @@ function createUiohookBackend(): InputHookBackend {
         listener({ dx, dy })
       })
     },
+    onWheel: (listener) => {
+      // 滚轮事件只保留「发生了滚动」这一事实，方向与幅度直接丢弃
+      uIOhook.on('wheel', () => {
+        listener()
+      })
+    },
     start: () => {
       uIOhook.start()
     },
@@ -159,11 +169,12 @@ function createUiohookBackend(): InputHookBackend {
  * 全局键鼠活动监听（主进程）。
  *
  * 隐私设计：
- * - 键盘只识别 W / A / S / D 四个键、鼠标只区分左键 / 右键，用于点亮对应键帽；
- *   其它按键与鼠标中键 / 侧键只计数，不识别、不传出；不读取字符、大小写或输入法内容；
+ * - 键盘只识别 W / A / S / D 四个键、鼠标只区分左键 / 右键 / 中键，用于点亮对应键帽；
+ *   其它按键与鼠标侧键只计数，不识别、不传出；不读取字符、大小写或输入法内容；
+ * - 滚轮只统计「滚动发生了」，不读取方向、幅度或内容；
  * - 对外只发出 `{ type, count, at }` 聚合脉冲（键盘附带 keys、鼠标点击附带 buttons、
- *   鼠标移动附带 dirX / dirY 方向符号）；高频事件按类型节流合并，键盘与鼠标点击在
- *   节流窗口结束时补发一次，保证按下的键能及时点亮；坐标与轨迹只在后端闭包内比较后丢弃；
+ *   鼠标移动附带 dirX / dirY 方向符号）；高频事件按类型节流合并，键盘、鼠标点击与滚轮在
+ *   节流窗口结束时补发一次，保证按下的键 / 滚动能及时点亮；坐标与轨迹只在后端闭包内比较后丢弃；
  * - 仅在 BongoCat 开启时才开始监听，关闭后立即停止并清空未发送事件。
  */
 export class InputMonitor {
@@ -176,6 +187,7 @@ export class InputMonitor {
     keyboard: createPendingState(),
     'mouse-click': createPendingState(),
     'mouse-move': createPendingState(),
+    'mouse-wheel': createPendingState(),
   }
 
   constructor(options: InputMonitorOptions) {
@@ -209,6 +221,9 @@ export class InputMonitor {
         })
         backend.onMouseMove((delta) => {
           this.handleActivity('mouse-move', { delta })
+        })
+        backend.onWheel(() => {
+          this.handleActivity('mouse-wheel', {})
         })
         this.backend = backend
       }
@@ -260,6 +275,8 @@ export class InputMonitor {
       if (button !== null && !state.buttons.includes(button)) {
         state.buttons.push(button)
       }
+    } else if (type === 'mouse-wheel') {
+      // 滚轮只计数，不携带方向 / 幅度
     } else if (detail.delta) {
       const stepX = Math.sign(detail.delta.dx)
       const stepY = Math.sign(detail.delta.dy)
@@ -277,7 +294,7 @@ export class InputMonitor {
       this.emitPending(type)
       return
     }
-    // 鼠标移动只跟随连续移动，不做尾部补发；键盘与鼠标点击在窗口结束时补发，保证亮键不丢
+    // 鼠标移动只跟随连续移动，不做尾部补发；键盘、鼠标点击与滚轮在窗口结束时补发，保证亮键不丢
     if (type !== 'mouse-move' && state.timer === null) {
       state.timer = setTimeout(
         () => {

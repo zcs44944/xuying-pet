@@ -737,16 +737,16 @@ export function BongoCatSection(): React.JSX.Element {
       <SectionHeader
         icon="⌨️"
         title="BongoCat"
-        description="开启后，小颖会坐到小键盘前：键盘只点亮你按下的 W / A / S / D，鼠标左键 / 右键按哪边亮哪边；所有监听默认关闭。"
+        description="开启后，小颖会坐到小键盘前：键盘只点亮你按下的 W / A / S / D，鼠标左键 / 右键 / 中键按哪个亮哪个，滚动滚轮时中键常亮；所有监听默认关闭。"
       />
 
       <Card title="隐私说明（必读）">
         <ul className="space-y-1.5 text-[13px] leading-5 text-ink-secondary">
           <li>
-            只识别 W / A / S / D 与鼠标左键 /
-            右键：键盘只比对这四个键是否被按下（用来点亮对应键帽），
-            其它按键只计数、不识别；鼠标点击只区分左键和右键，中键 /
-            侧键只计数。不读取字符、大小写或输入法内容。
+            只识别 W / A / S / D 与鼠标左键 / 右键 /
+            中键：键盘只比对这四个键是否被按下（用来点亮对应键帽），
+            其它按键只计数、不识别；鼠标点击区分左键、右键、中键，侧键只计数；滚轮只统计「正在滚动」，
+            不读取方向、幅度或内容。不读取字符、大小写或输入法内容。
           </li>
           <li>
             不保存按键历史：识别到的键只在按下的瞬间用于当次亮键，不落盘、不上传；鼠标移动只在内存里
@@ -800,8 +800,8 @@ export function BongoCatSection(): React.JSX.Element {
               <div className="mt-2 rounded-[14px] border border-primary/30 bg-primary-soft/60 p-3">
                 <p className="text-[13px] leading-5 text-ink">
                   确认开启后，小颖会开始监听键盘与鼠标活动（只识别 W / A / S / D
-                  与鼠标左右键，不记录按键内容）； 你可以随时在托盘菜单关闭，或按{' '}
-                  {BONGO_HOTKEY_LABEL} 立即关闭。
+                  与鼠标左右键、中键及是否在滚动滚轮，不记录按键内容）；
+                  你可以随时在托盘菜单关闭，或按 {BONGO_HOTKEY_LABEL} 立即关闭。
                 </p>
                 <div className="mt-2 flex gap-2">
                   <button
@@ -847,7 +847,7 @@ export function BongoCatSection(): React.JSX.Element {
             </FieldRow>
             <FieldRow
               label="鼠标跟随"
-              hint="滑动鼠标时小鼠标和小颖一起跟着滑过去，点左键 / 右键时对应的一边亮起并冒出爱心"
+              hint="滑动鼠标时小鼠标和小颖一起跟着滑过去，点左键 / 右键 / 中键时对应的按键亮起并冒出爱心，滚动滚轮时中键常亮"
             >
               <ToggleSwitch
                 checked={settings.mouse}

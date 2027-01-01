@@ -48,13 +48,8 @@ export const petPositionSchema = z.object({
   y: z.number(),
 })
 
-/** 拖动过程中的实时位置上报 */
-export const movePetWindowSchema = petPositionSchema
-
-/** 拖动结束后的位置提交（可要求贴边吸附） */
-export const commitPetPositionSchema = z.object({
-  x: z.number(),
-  y: z.number(),
+/** 拖动结束提交（可要求贴边吸附） */
+export const endPetWindowDragSchema = z.object({
   snap: z.boolean().default(false),
 })
 

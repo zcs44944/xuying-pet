@@ -8,10 +8,14 @@ export const IPC_CHANNELS = {
 
   /** 读取桌宠窗口状态（位置、置顶、可见性） */
   petWindowGetState: 'pet-window:get-state',
-  /** 拖动过程中实时移动窗口（send，无需返回值） */
-  petWindowMove: 'pet-window:move',
-  /** 拖动结束：提交位置、贴边吸附并持久化 */
-  petWindowCommitPosition: 'pet-window:commit-position',
+  /** 准备拖动（按下左键）：主进程记录按下瞬间光标相对窗口的偏移，尚未移动窗口 */
+  petWindowDragArm: 'pet-window:drag-arm',
+  /** 开始拖动：确认已超过拖动阈值，按已记录的偏移跟随光标移动窗口 */
+  petWindowDragStart: 'pet-window:drag-start',
+  /** 拖动结束：按当前窗口位置裁剪、贴边吸附并持久化，返回最终位置 */
+  petWindowDragEnd: 'pet-window:drag-end',
+  /** 取消拖动：停止跟随光标（不改变窗口位置） */
+  petWindowDragCancel: 'pet-window:drag-cancel',
   /** 设置窗口是否置顶 */
   petWindowSetAlwaysOnTop: 'pet-window:set-always-on-top',
   /** 设置鼠标是否穿透窗口（true 时仅透传 mousemove 用于轮廓悬停检测） */

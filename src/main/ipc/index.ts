@@ -15,11 +15,10 @@ import {
   alwaysOnTopSchema,
   appearanceSettingsSchema,
   basicSettingsSchema,
-  commitPetPositionSchema,
+  endPetWindowDragSchema,
   costumeRequestSchema,
   externalUrlSchema,
   feedRequestSchema,
-  movePetWindowSchema,
   petMouseThroughSchema,
   birthdayRecordsSchema,
   bongoCatSettingsSchema,
@@ -63,10 +62,12 @@ import { readPetWindowState } from '../services/window-state'
 import { refreshTrayMenu, setTrayState } from '../tray'
 import {
   applyPetAppearance,
-  commitPetWindowPosition,
+  armPetWindowDrag,
+  cancelPetWindowDrag,
+  endPetWindowDrag,
   getPetWindow,
-  movePetWindowTo,
   resetPetWindowPosition,
+  startPetWindowDrag,
   sendToPetWindow,
   setPetAlwaysOnTop,
   setPetMouseThrough,
@@ -146,20 +147,25 @@ export function registerIpcHandlers(): void {
     setPetMouseThrough(parsed.data)
   })
 
-  ipcMain.on(IPC_CHANNELS.petWindowMove, (_event, payload: unknown) => {
-    const parsed = movePetWindowSchema.safeParse(payload)
-    if (!parsed.success) {
-      return
-    }
-    movePetWindowTo(parsed.data.x, parsed.data.y)
+  ipcMain.on(IPC_CHANNELS.petWindowDragArm, () => {
+    armPetWindowDrag()
   })
 
-  ipcMain.handle(IPC_CHANNELS.petWindowCommitPosition, (_event, payload: unknown): PetPosition => {
-    const parsed = commitPetPositionSchema.safeParse(payload)
+  ipcMain.on(IPC_CHANNELS.petWindowDragStart, () => {
+    startPetWindowDrag()
+  })
+
+  ipcMain.on(IPC_CHANNELS.petWindowDragCancel, () => {
+    cancelPetWindowDrag()
+  })
+
+  ipcMain.handle(IPC_CHANNELS.petWindowDragEnd, (_event, payload: unknown): PetPosition => {
+    const parsed = endPetWindowDragSchema.safeParse(payload)
     if (!parsed.success) {
-      throw new Error('无效的窗口位置参数')
+      cancelPetWindowDrag()
+      throw new Error('无效的拖动结束参数')
     }
-    return commitPetWindowPosition(parsed.data.x, parsed.data.y, parsed.data.snap)
+    return endPetWindowDrag(parsed.data.snap)
   })
 
   ipcMain.handle(IPC_CHANNELS.petWindowSetAlwaysOnTop, (_event, payload: unknown): boolean => {

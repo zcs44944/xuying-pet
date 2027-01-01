@@ -11,6 +11,9 @@ import { getResourcePath } from '../utils/paths'
 /** 距屏幕工作区边缘多近时触发贴边吸附（px） */
 const EDGE_SNAP_PX = 24
 
+/** 拖动跟随光标的轮询间隔（毫秒，约 60fps） */
+const DRAG_FOLLOW_INTERVAL_MS = 16
+
 /** 首次启动时与屏幕边缘的留白（px） */
 const DEFAULT_MARGIN_PX = 24
 
@@ -18,6 +21,17 @@ let petWindow: BrowserWindow | null = null
 
 /** 当前鼠标是否穿透窗口（true 表示只有转发 mousemove，不接收点击） */
 let mouseThrough = true
+
+/** 拖动会话：按下瞬间光标相对窗口左上角的偏移（DIP），以及跟随光标的定时器 */
+let dragOffset: { x: number; y: number } | null = null
+let dragTimer: ReturnType<typeof setInterval> | null = null
+
+/**
+ * 桌宠窗口的固定尺寸（创建时记录一次，之后所有移动都带同一宽高）。
+ * 高 DPI 下每次带当前 `getBounds()` 去 `setBounds` 会因 DIP 取整产生累积误差，
+ * 宽高逐帧变大；固定为创建时的尺寸后窗口在拖动中严格保持大小不变。
+ */
+let fixedWindowSize: { width: number; height: number } | null = null
 
 /** 获取当前存活的桌宠窗口（可能为 null） */
 export function getPetWindow(): BrowserWindow | null {
@@ -123,7 +137,12 @@ export function createPetWindow(): BrowserWindow {
   mouseThrough = true
   win.setIgnoreMouseEvents(true, { forward: true })
 
+  const createdBounds = win.getBounds()
+  fixedWindowSize = { width: createdBounds.width, height: createdBounds.height }
+
   win.on('closed', () => {
+    stopPetWindowDrag()
+    fixedWindowSize = null
     petWindow = null
     mouseThrough = true
   })
@@ -159,15 +178,118 @@ export function createPetWindow(): BrowserWindow {
   return win
 }
 
+/** 停止拖动跟随并清空抓取偏移 */
+function stopPetWindowDrag(): void {
+  if (dragTimer !== null) {
+    clearInterval(dragTimer)
+    dragTimer = null
+  }
+  dragOffset = null
+}
+
 /**
- * 拖动过程中移动窗口（不做边界裁剪，保证跟手；松手时再统一裁剪吸附）。
+ * 把窗口移动到指定位置，同时显式带上当前宽高。
+ *
+ * 注意：不要用 `win.setPosition(x, y)`——在 Windows 高 DPI（如 125%）下，Electron 每次
+ * `setPosition` 都会因为 DIP 取整把窗口宽高各放大 1px 左右；拖动时逐帧调用会让窗口
+ * 越拖越大，右下角锚定的桌宠和快捷菜单看起来就一路「跑远」。改为每次用固定宽高的
+ * `setBounds` 移动，窗口尺寸保持不变。
  */
-export function movePetWindowTo(x: number, y: number): void {
+function movePetWindow(win: BrowserWindow, x: number, y: number): void {
+  const size = fixedWindowSize ?? win.getBounds()
+  win.setBounds({
+    x: Math.round(x),
+    y: Math.round(y),
+    width: size.width,
+    height: size.height,
+  })
+}
+
+/**
+ * 准备拖动：左键按下的瞬间记录光标相对窗口左上角的偏移（不移动窗口）。
+ * 必须在按下的那一刻记录，若等移动超过阈值再记录，按下点到阈值点之间的位移会被吃掉，
+ * 松手后窗口会比光标偏移几像素到几十像素。
+ */
+export function armPetWindowDrag(): void {
   const win = getPetWindow()
   if (!win) {
     return
   }
-  win.setPosition(Math.round(x), Math.round(y))
+  stopPetWindowDrag()
+  const cursor = screen.getCursorScreenPoint()
+  const bounds = win.getBounds()
+  dragOffset = {
+    x: cursor.x - bounds.x,
+    y: cursor.y - bounds.y,
+  }
+}
+
+/**
+ * 开始拖动窗口：确认超过拖动阈值后，由主进程按「光标屏幕坐标 - 按下瞬间偏移」每帧
+ * 定位窗口（`setBounds` 固定尺寸移动，不会把窗口拖大）。若此前没有 arm，则按当前
+ * 光标与窗口位置临时计算偏移。
+ *
+ * 之所以放在主进程用 `screen.getCursorScreenPoint()` 跟随，而不是在渲染层用
+ * `event.screenX` 累加位移：窗口被移动后，Chromium 转发的 `screenX` 可能随窗口位置
+ * 变化而反向偏移，形成「窗口越移、差值越大」的正反馈，表现为长按左键时桌宠一路往
+ * 右下角跑。主进程直接读取系统光标坐标，位置只由光标决定，拖动时抓取点不会漂移。
+ *
+ * @returns 是否成功开始（窗口不存在时返回 false）
+ */
+export function startPetWindowDrag(): boolean {
+  const win = getPetWindow()
+  if (!win) {
+    return false
+  }
+  if (!dragOffset) {
+    const cursor = screen.getCursorScreenPoint()
+    const bounds = win.getBounds()
+    dragOffset = {
+      x: cursor.x - bounds.x,
+      y: cursor.y - bounds.y,
+    }
+  }
+  if (dragTimer !== null) {
+    clearInterval(dragTimer)
+  }
+  const follow = (): void => {
+    const current = getPetWindow()
+    const offset = dragOffset
+    if (!current || !offset) {
+      stopPetWindowDrag()
+      return
+    }
+    const point = screen.getCursorScreenPoint()
+    const nextX = Math.round(point.x - offset.x)
+    const nextY = Math.round(point.y - offset.y)
+    const currentBounds = current.getBounds()
+    if (nextX !== currentBounds.x || nextY !== currentBounds.y) {
+      movePetWindow(current, nextX, nextY)
+    }
+  }
+  follow()
+  dragTimer = setInterval(follow, DRAG_FOLLOW_INTERVAL_MS)
+  return true
+}
+
+/**
+ * 结束拖动：停止跟随光标，并把当前窗口位置裁剪到工作区、按需贴边吸附后持久化。
+ *
+ * @returns 最终落点坐标
+ */
+export function endPetWindowDrag(snap: boolean): PetPosition {
+  stopPetWindowDrag()
+  const win = getPetWindow()
+  if (!win) {
+    return { x: 0, y: 0 }
+  }
+  const position = win.getPosition()
+  return commitPetWindowPosition(position[0] ?? 0, position[1] ?? 0, snap)
+}
+
+/** 取消拖动：停止跟随光标，不改变窗口位置（如点击未达到拖动阈值或拖动被中断） */
+export function cancelPetWindowDrag(): void {
+  stopPetWindowDrag()
 }
 
 /**
@@ -180,12 +302,12 @@ export function commitPetWindowPosition(x: number, y: number, snap: boolean): Pe
   if (!win) {
     return { x: Math.round(x), y: Math.round(y) }
   }
-  const size = win.getSize()
-  const width = size[0] ?? DEFAULT_PET_WINDOW.width
-  const height = size[1] ?? DEFAULT_PET_WINDOW.height
+  const size = fixedWindowSize ?? win.getBounds()
+  const width = size.width
+  const height = size.height
   const clamped = clampToWorkArea(x, y, width, height)
   const finalPosition = snap ? snapToEdge(clamped.x, clamped.y, width, height) : clamped
-  win.setPosition(finalPosition.x, finalPosition.y)
+  movePetWindow(win, finalPosition.x, finalPosition.y)
   patchPetWindowState({ x: finalPosition.x, y: finalPosition.y })
   return finalPosition
 }
@@ -210,6 +332,7 @@ export function showPetWindow(): void {
 /** 隐藏桌宠窗口（不销毁，托盘可再次唤出） */
 export function hidePetWindow(): void {
   setPetMouseThrough(true)
+  stopPetWindowDrag()
   getPetWindow()?.hide()
 }
 
@@ -253,15 +376,15 @@ export function resetPetWindowPosition(): PetPosition {
   if (!win) {
     return { x: 0, y: 0 }
   }
-  const size = win.getSize()
-  const width = size[0] ?? DEFAULT_PET_WINDOW.width
-  const height = size[1] ?? DEFAULT_PET_WINDOW.height
+  const size = fixedWindowSize ?? win.getBounds()
+  const width = size.width
+  const height = size.height
   const area = screen.getPrimaryDisplay().workArea
   const position: PetPosition = {
     x: area.x + area.width - width - DEFAULT_MARGIN_PX,
     y: area.y + area.height - height - DEFAULT_MARGIN_PX,
   }
-  win.setPosition(position.x, position.y)
+  movePetWindow(win, position.x, position.y)
   patchPetWindowState(position)
   // 通知渲染进程同步拖动基准坐标
   sendToPetWindow(IPC_CHANNELS.petWindowMoved, position)

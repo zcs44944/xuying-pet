@@ -36,15 +36,17 @@ const api: XuyingApi = {
   getAppInfo: () => ipcRenderer.invoke(IPC_CHANNELS.appGetInfo) as Promise<AppInfo>,
   petWindow: {
     getState: () => ipcRenderer.invoke(IPC_CHANNELS.petWindowGetState) as Promise<PetWindowState>,
-    move: (x, y) => {
-      ipcRenderer.send(IPC_CHANNELS.petWindowMove, { x, y })
+    dragArm: () => {
+      ipcRenderer.send(IPC_CHANNELS.petWindowDragArm)
     },
-    commitPosition: (x, y, snap = false) =>
-      ipcRenderer.invoke(IPC_CHANNELS.petWindowCommitPosition, {
-        x,
-        y,
-        snap,
-      }) as Promise<PetPosition>,
+    dragStart: () => {
+      ipcRenderer.send(IPC_CHANNELS.petWindowDragStart)
+    },
+    dragEnd: (snap = false) =>
+      ipcRenderer.invoke(IPC_CHANNELS.petWindowDragEnd, { snap }) as Promise<PetPosition>,
+    dragCancel: () => {
+      ipcRenderer.send(IPC_CHANNELS.petWindowDragCancel)
+    },
     setAlwaysOnTop: (value) =>
       ipcRenderer.invoke(IPC_CHANNELS.petWindowSetAlwaysOnTop, value) as Promise<boolean>,
     resetPosition: () =>

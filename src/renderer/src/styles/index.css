@@ -374,6 +374,35 @@
   filter: drop-shadow(0 0 3px rgba(255, 159, 199, 0.7));
 }
 
+/* 鼠标中键亮起（点击中键或正在滚动滚轮）：柔和的青色光晕 */
+.bongo-mouse-wheel-lit {
+  filter: drop-shadow(0 0 3px rgba(111, 211, 199, 0.85));
+  transition: filter 0.15s ease-out;
+}
+
+/* 滚动滚轮时中键下方的小箭头轻轻跳动 */
+@keyframes bongo-wheel-hint {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translateY(1.6px);
+    opacity: 0.55;
+  }
+}
+
+.bongo-wheel-hint {
+  animation: bongo-wheel-hint 0.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bongo-wheel-hint {
+    animation: none;
+  }
+}
+
 /* 点击时冒出的爱心 */
 @keyframes bongo-click-heart {
   0% {

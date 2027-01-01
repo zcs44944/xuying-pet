@@ -39,10 +39,14 @@ export interface XuyingApi {
   petWindow: {
     /** 读取窗口当前状态 */
     getState: () => Promise<PetWindowState>
-    /** 拖动过程中实时移动窗口（高频调用，无返回值） */
-    move: (x: number, y: number) => void
-    /** 拖动结束：提交位置（可贴边吸附）并持久化，返回最终位置 */
-    commitPosition: (x: number, y: number, snap?: boolean) => Promise<PetPosition>
+    /** 准备拖动：左键按下时记录光标抓取偏移（此时还不移动窗口） */
+    dragArm: () => void
+    /** 开始拖动：超过拖动阈值后让窗口按已记录的偏移逐帧跟随光标 */
+    dragStart: () => void
+    /** 拖动结束：裁剪 / 贴边吸附并持久化当前位置，返回最终位置 */
+    dragEnd: (snap?: boolean) => Promise<PetPosition>
+    /** 取消拖动：停止跟随光标（不改变窗口位置） */
+    dragCancel: () => void
     /** 设置是否置顶，返回设置后的值 */
     setAlwaysOnTop: (value: boolean) => Promise<boolean>
     /** 把桌宠窗口重置到主屏工作区右下角，返回最终位置 */

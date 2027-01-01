@@ -13,6 +13,7 @@ interface FakeBackend extends InputHookBackend {
   emitKey(keycode?: number): void
   emitMouseDown(button?: number): void
   emitMouseMove(delta?: MouseMoveDelta): void
+  emitWheel(): void
 }
 
 /** libuiohook 按键码（与 UiohookKey 一致） */
@@ -22,6 +23,7 @@ function createFakeBackend(options: { failOnStart?: boolean } = {}): FakeBackend
   let onKeyDown: (keycode?: number) => void = () => undefined
   let onMouseDown: (button?: number) => void = () => undefined
   let onMouseMove: (delta?: MouseMoveDelta) => void = () => undefined
+  let onWheel: () => void = () => undefined
   const backend: FakeBackend = {
     started: 0,
     stopped: 0,
@@ -33,6 +35,9 @@ function createFakeBackend(options: { failOnStart?: boolean } = {}): FakeBackend
     },
     onMouseMove: (listener) => {
       onMouseMove = listener
+    },
+    onWheel: (listener) => {
+      onWheel = listener
     },
     start: () => {
       if (options.failOnStart === true) {
@@ -51,6 +56,9 @@ function createFakeBackend(options: { failOnStart?: boolean } = {}): FakeBackend
     },
     emitMouseMove: (delta) => {
       onMouseMove(delta)
+    },
+    emitWheel: () => {
+      onWheel()
     },
   }
   return backend
@@ -147,7 +155,7 @@ describe('InputMonitor', () => {
     expect(last?.keys).toBeUndefined()
   })
 
-  it('鼠标点击只区分左键 / 右键，中键只计数不点亮，窗口结束时补发', () => {
+  it('鼠标点击区分左键 / 右键 / 中键，侧键只计数不点亮，窗口结束时补发', () => {
     const { monitor, emitted, backend } = createHarness()
     monitor.start()
 
@@ -167,11 +175,37 @@ describe('InputMonitor', () => {
       buttons: ['right', 'left'],
     })
 
-    // 中键：只计数，不带 buttons
+    // 中键：带上 middle，供中键亮起
     backend.emitMouseDown(3)
     vi.advanceTimersByTime(INPUT_THROTTLE_MS['mouse-click'])
-    expect(emitted[2]).toEqual({ type: 'mouse-click', count: 1, at: 1160 })
-    expect(emitted[2]?.buttons).toBeUndefined()
+    expect(emitted[2]).toEqual({ type: 'mouse-click', count: 1, at: 1160, buttons: ['middle'] })
+
+    // 侧键（4 / 5）：只计数，不带 buttons
+    backend.emitMouseDown(4)
+    vi.advanceTimersByTime(INPUT_THROTTLE_MS['mouse-click'])
+    expect(emitted[3]).toEqual({ type: 'mouse-click', count: 1, at: 1240 })
+    expect(emitted[3]?.buttons).toBeUndefined()
+  })
+
+  it('滚轮脉冲只表示「在滚动」，不含方向或幅度，并在节流窗口结束时补发', () => {
+    const { monitor, emitted, backend } = createHarness()
+    monitor.start()
+
+    backend.emitWheel()
+    expect(emitted[0]).toEqual({ type: 'mouse-wheel', count: 1, at: 1000 })
+
+    // 窗口内连续滚动会被合并，并在窗口结束时补发一次
+    vi.advanceTimersByTime(30)
+    backend.emitWheel()
+    backend.emitWheel()
+    expect(emitted).toHaveLength(1)
+    vi.advanceTimersByTime(INPUT_THROTTLE_MS['mouse-wheel'] - 30)
+    expect(emitted[1]).toEqual({ type: 'mouse-wheel', count: 2, at: 1100 })
+
+    // 隐私约束：滚轮脉冲只有 type / count / at，不携带任何方向、幅度或坐标
+    for (const payload of emitted.filter((item) => item.type === 'mouse-wheel')) {
+      expect(Object.keys(payload).sort()).toEqual(['at', 'count', 'type'])
+    }
   })
 
   it('鼠标移动脉冲只带粗粒度方向符号，不携带坐标或轨迹', () => {

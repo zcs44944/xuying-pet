@@ -77,7 +77,7 @@ export function resolveBongoKey(keycode: number | undefined): BongoKeyName | nul
  * 把 libuiohook 鼠标键编码映射为需要点亮的鼠标键。
  * libuiohook 约定：1 = 左键、2 = 右键、3 = 中键、4/5 = 侧键。
  *
- * @returns `left` / `right`；中键、侧键等其它键返回 null，只计数
+ * @returns `left` / `right` / `middle`；侧键等其它键返回 null，只计数
  */
 export function resolveBongoMouseButton(button: number | undefined): BongoMouseButton | null {
   if (button === 1) {
@@ -85,6 +85,9 @@ export function resolveBongoMouseButton(button: number | undefined): BongoMouseB
   }
   if (button === 2) {
     return 'right'
+  }
+  if (button === 3) {
+    return 'middle'
   }
   return null
 }

@@ -81,13 +81,14 @@ describe('resolveBongoKey', () => {
 })
 
 describe('resolveBongoMouseButton', () => {
-  it('只区分左键（1）与右键（2）', () => {
+  it('区分左键（1）、右键（2）与中键（3）', () => {
     expect(resolveBongoMouseButton(1)).toBe('left')
     expect(resolveBongoMouseButton(2)).toBe('right')
+    expect(resolveBongoMouseButton(3)).toBe('middle')
   })
 
-  it('中键、侧键与缺省值返回 null', () => {
-    for (const button of [0, 3, 4, 5, undefined]) {
+  it('侧键与缺省值返回 null', () => {
+    for (const button of [0, 4, 5, undefined]) {
       expect(resolveBongoMouseButton(button)).toBeNull()
     }
   })

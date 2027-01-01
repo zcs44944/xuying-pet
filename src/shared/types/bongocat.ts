@@ -47,7 +47,12 @@ export const BONGO_HOTKEY = 'CommandOrControl+Alt+B'
 export const BONGO_HOTKEY_LABEL = 'Ctrl + Alt + B'
 
 /** 输入活动类型（只描述行为类别，不包含任何按键内容） */
-export const INPUT_ACTIVITY_TYPES = ['keyboard', 'mouse-click', 'mouse-move'] as const
+export const INPUT_ACTIVITY_TYPES = [
+  'keyboard',
+  'mouse-click',
+  'mouse-move',
+  'mouse-wheel',
+] as const
 
 export type InputActivityType = (typeof INPUT_ACTIVITY_TYPES)[number]
 
@@ -56,8 +61,8 @@ export const BONGO_KEYS = ['w', 'a', 's', 'd'] as const
 
 export type BongoKeyName = (typeof BONGO_KEYS)[number]
 
-/** 键鼠场景里会被点亮的鼠标按键（只区分左键 / 右键） */
-export const BONGO_MOUSE_BUTTONS = ['left', 'right'] as const
+/** 键鼠场景里会被点亮的鼠标按键（左键 / 右键 / 中键） */
+export const BONGO_MOUSE_BUTTONS = ['left', 'right', 'middle'] as const
 
 export type BongoMouseButton = (typeof BONGO_MOUSE_BUTTONS)[number]
 
@@ -67,8 +72,9 @@ export type InputDirection = -1 | 0 | 1
 /**
  * 主进程 -> 渲染进程的输入活动脉冲。
  * 隐私约定：只包含类型、聚合次数与时间戳；为了点亮对应键帽，键盘只附带本次聚合窗口内
- * 被按下的 W / A / S / D（其它键不识别，只计数），鼠标点击只附带左键 / 右键（其它键只计数）；
- * 鼠标移动只附带粗粒度方向符号。绝不包含按键字符、完整键码、坐标、轨迹或历史。
+ * 被按下的 W / A / S / D（其它键不识别，只计数），鼠标点击只附带左键 / 右键 / 中键
+ * （其它键只计数）；鼠标移动只附带粗粒度方向符号；滚轮只表示「在滚动」，不带方向与幅度。
+ * 绝不包含按键字符、完整键码、坐标、轨迹或历史。
  */
 export interface InputActivityPayload {
   type: InputActivityType
@@ -78,7 +84,7 @@ export interface InputActivityPayload {
   at: number
   /** 键盘脉冲：本次聚合窗口内按下的 W / A / S / D（其它按键不在此列，缺省表示没有） */
   keys?: BongoKeyName[]
-  /** 鼠标点击脉冲：本次聚合窗口内按下的鼠标键（仅左键 / 右键，缺省表示其它键） */
+  /** 鼠标点击脉冲：本次聚合窗口内按下的鼠标键（仅左键 / 右键 / 中键，缺省表示其它键） */
   buttons?: BongoMouseButton[]
   /** 鼠标移动的水平方向（-1 左 / 1 右；其它类型缺省） */
   dirX?: InputDirection
