@@ -1,4 +1,4 @@
-import type { BongoSensitivity } from '@shared/types/bongocat'
+import type { BongoKeyName, BongoMouseButton, BongoSensitivity } from '@shared/types/bongocat'
 
 /** 各灵敏度档位的反应参数 */
 export interface BongoReactionProfile {
@@ -50,52 +50,41 @@ export function shouldRemindRest(
   )
 }
 
-/** 键鼠道具里键盘的布局：3 行 × 10 列 */
-export const BONGO_KEY_ROWS = 3
-export const BONGO_KEY_COLS = 10
-/** 键盘按键总数 */
-export const BONGO_KEY_COUNT = BONGO_KEY_ROWS * BONGO_KEY_COLS
-
-/** 敲击时落在键盘左半边还是右半边（左右手交替） */
-export type BongoKeySide = 'left' | 'right'
-
-/** 可复现的伪随机数发生器（mulberry32），同一个 seed 总是给出同一组按键 */
-function createRandom(seed: number): () => number {
-  let state = (Math.imul(Math.trunc(seed), 0x9e3779b1) ^ 0x85ebca6b) >>> 0
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0
-    let value = state
-    value = Math.imul(value ^ (value >>> 15), value | 1)
-    value ^= value + Math.imul(value ^ (value >>> 7), value | 61)
-    return ((value ^ (value >>> 14)) >>> 0) / 4_294_967_296
-  }
+/**
+ * 需要点亮的键盘按键：libuiohook 按键码（与 uiohook-napi 的 `UiohookKey` 一致）→ 键名。
+ * 只登记 W / A / S / D 四个键，其余按键码一律不识别、不传出。
+ */
+const BONGO_KEYCODES: Readonly<Record<number, BongoKeyName>> = {
+  17: 'w',
+  30: 'a',
+  31: 's',
+  32: 'd',
 }
 
 /**
- * 为一次键盘输入脉冲挑出被按下的按键下标（左 / 右半区各 5 列）。
+ * 把 libuiohook 按键码映射为键鼠场景里需要点亮的键名。
  *
- * @param seed 脉冲序号（同一次敲击的多次渲染得到同一组键，避免闪烁）
- * @param count 需要按下的键数（1 ~ 15）
- * @param side 左手区 / 右手区
- * @returns 升序排列且不重复的按键下标
+ * @returns W / A / S / D 之一；其它任何按键（含修饰键、数字键等）返回 null，只计数
  */
-export function pickBongoKeys(seed: number, count: number, side: BongoKeySide): number[] {
-  const random = createRandom(seed)
-  const candidates: number[] = []
-  const firstColumn = side === 'left' ? 0 : BONGO_KEY_COLS / 2
-  for (let row = 0; row < BONGO_KEY_ROWS; row += 1) {
-    for (let column = firstColumn; column < firstColumn + BONGO_KEY_COLS / 2; column += 1) {
-      candidates.push(row * BONGO_KEY_COLS + column)
-    }
+export function resolveBongoKey(keycode: number | undefined): BongoKeyName | null {
+  if (keycode === undefined) {
+    return null
   }
-  const wanted = Math.min(Math.max(1, Math.trunc(count)), candidates.length)
-  const picked: number[] = []
-  for (let index = 0; index < wanted; index += 1) {
-    const choice = Math.floor(random() * candidates.length)
-    const [key] = candidates.splice(choice, 1)
-    if (key !== undefined) {
-      picked.push(key)
-    }
+  return BONGO_KEYCODES[keycode] ?? null
+}
+
+/**
+ * 把 libuiohook 鼠标键编码映射为需要点亮的鼠标键。
+ * libuiohook 约定：1 = 左键、2 = 右键、3 = 中键、4/5 = 侧键。
+ *
+ * @returns `left` / `right`；中键、侧键等其它键返回 null，只计数
+ */
+export function resolveBongoMouseButton(button: number | undefined): BongoMouseButton | null {
+  if (button === 1) {
+    return 'left'
   }
-  return picked.sort((left, right) => left - right)
+  if (button === 2) {
+    return 'right'
+  }
+  return null
 }

@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BONGO_KEY_COLS,
-  BONGO_KEY_COUNT,
   BONGO_REACTION_PROFILES,
   BONGO_REST_COOLDOWN_MS,
   BONGO_REST_INTERVAL_MS,
   isFastTyping,
-  pickBongoKeys,
+  resolveBongoKey,
+  resolveBongoMouseButton,
   shouldRemindRest,
 } from '@shared/domain/bongocat'
 
@@ -65,32 +64,31 @@ describe('shouldRemindRest', () => {
   })
 })
 
-describe('pickBongoKeys', () => {
-  it('同一个 seed 总是得到同一组键，且不重复、不越界', () => {
-    const first = pickBongoKeys(7, 2, 'left')
-    expect(pickBongoKeys(7, 2, 'left')).toEqual(first)
-    expect(first).toHaveLength(2)
-    expect(new Set(first).size).toBe(2)
-    for (const key of first) {
-      expect(key).toBeGreaterThanOrEqual(0)
-      expect(key).toBeLessThan(BONGO_KEY_COUNT)
+describe('resolveBongoKey', () => {
+  it('只识别 W / A / S / D 四个键的 libuiohook 按键码', () => {
+    expect(resolveBongoKey(17)).toBe('w')
+    expect(resolveBongoKey(30)).toBe('a')
+    expect(resolveBongoKey(31)).toBe('s')
+    expect(resolveBongoKey(32)).toBe('d')
+  })
+
+  it('其它按键与缺省值一律返回 null（不识别、不点亮）', () => {
+    const others = [1, 14, 15, 28, 29, 42, 44, 45, 46, 47, 56, 57, 3667, undefined]
+    for (const code of others) {
+      expect(resolveBongoKey(code)).toBeNull()
     }
   })
+})
 
-  it('左手区只落在左 5 列、右手区只落在右 5 列', () => {
-    const left = pickBongoKeys(42, 15, 'left')
-    const right = pickBongoKeys(42, 15, 'right')
-    expect(left).toHaveLength(15)
-    expect(right).toHaveLength(15)
-    expect(left.every((key) => key % BONGO_KEY_COLS < BONGO_KEY_COLS / 2)).toBe(true)
-    expect(right.every((key) => key % BONGO_KEY_COLS >= BONGO_KEY_COLS / 2)).toBe(true)
+describe('resolveBongoMouseButton', () => {
+  it('只区分左键（1）与右键（2）', () => {
+    expect(resolveBongoMouseButton(1)).toBe('left')
+    expect(resolveBongoMouseButton(2)).toBe('right')
   })
 
-  it('不同脉冲序号会按不同组合按键，数量超出可选范围时自动收敛', () => {
-    const first = pickBongoKeys(1, 1, 'right')
-    const second = pickBongoKeys(2, 1, 'right')
-    expect(first).not.toEqual(second)
-    expect(pickBongoKeys(3, 99, 'left')).toHaveLength(15)
-    expect(pickBongoKeys(3, 0, 'left')).toHaveLength(1)
+  it('中键、侧键与缺省值返回 null', () => {
+    for (const button of [0, 3, 4, 5, undefined]) {
+      expect(resolveBongoMouseButton(button)).toBeNull()
+    }
   })
 })

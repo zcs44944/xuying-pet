@@ -351,26 +351,27 @@
   transform-origin: center;
 }
 
-/* 鼠标左键按下 */
+/* 鼠标左键 / 右键按下：对应半键下沉（颜色由组件按真实按下的键设置） */
 @keyframes bongo-mouse-button {
   0% {
     transform: translateY(0);
-    fill: #f1ebff;
   }
   40% {
-    transform: translateY(1.6px);
-    fill: #c3aeff;
+    transform: translateY(1.8px);
   }
   100% {
     transform: translateY(0);
-    fill: #f1ebff;
   }
+}
+
+.bongo-mouse-key {
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 .bongo-mouse-button {
   animation: bongo-mouse-button 0.22s ease-out both;
-  transform-box: fill-box;
-  transform-origin: center;
+  filter: drop-shadow(0 0 3px rgba(255, 159, 199, 0.7));
 }
 
 /* 点击时冒出的爱心 */

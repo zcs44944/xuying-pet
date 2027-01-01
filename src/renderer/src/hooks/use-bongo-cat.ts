@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
-import {
-  BONGO_REACTION_PROFILES,
-  isFastTyping,
-  pickBongoKeys,
-  shouldRemindRest,
-  type BongoKeySide,
-} from '@shared/domain/bongocat'
-import type { BongoCatSettings, InputActivityPayload } from '@shared/types/bongocat'
+import { BONGO_REACTION_PROFILES, isFastTyping, shouldRemindRest } from '@shared/domain/bongocat'
+import type {
+  BongoCatSettings,
+  BongoKeyName,
+  BongoMouseButton,
+  InputActivityPayload,
+} from '@shared/types/bongocat'
 import type { ActionName } from '@shared/types/character'
 import { animationEngine } from '@/core/animation-engine/instance'
 import { eventBus } from '@/core/event-bus'
@@ -16,7 +15,10 @@ import { say } from '@/modules/chat'
 const BONGO_IDLE_RESET_MS = 900
 
 /** 一次按键高亮的持续时间（毫秒） */
-const KEY_PULSE_MS = 160
+const KEY_PULSE_MS = 150
+
+/** 一次鼠标按下高亮的持续时间（毫秒） */
+const CLICK_PULSE_MS = 260
 
 /** 鼠标停止滑动后姿态回正的延迟（毫秒） */
 const LEAN_HOLD_MS = 260
@@ -47,12 +49,17 @@ interface Point {
   y: number
 }
 
-/** 一次键盘敲击脉冲：哪只手、按下了哪些键、是否快速连打 */
+/** 一次键盘敲击脉冲：按下了哪些 W / A / S / D（与真实按键一一对应）与是否快速连打 */
 export interface BongoKeyPulse {
   id: number
-  side: BongoKeySide
-  keys: number[]
+  keys: BongoKeyName[]
   fast: boolean
+}
+
+/** 一次鼠标点击脉冲：按下的是左键还是右键（与真实按键一一对应） */
+export interface BongoClickPulse {
+  id: number
+  buttons: BongoMouseButton[]
 }
 
 /** BongoCat 视觉状态（驱动键鼠道具与桌宠的跟随动作，不再抖动整张立绘） */
@@ -65,8 +72,8 @@ export interface BongoVisualState {
   fast: boolean
   /** 当前敲击脉冲（松开后为 null） */
   keyPulse: BongoKeyPulse | null
-  /** 每次鼠标点击递增，用于触发鼠标左键按下与爱心动效 */
-  clickPulse: number
+  /** 当前鼠标点击脉冲（结束后为 null） */
+  clickPulse: BongoClickPulse | null
   /** 键盘旁小鼠标的偏移 */
   mouseOffset: Point
   /** 小颖主体的偏移与倾斜 */
@@ -82,18 +89,20 @@ const IDLE_VISUAL: BongoVisualState = {
   mouse: true,
   fast: false,
   keyPulse: null,
-  clickPulse: 0,
+  clickPulse: null,
   mouseOffset: ZERO_POINT,
   lean: ZERO_LEAN,
 }
 
 /**
  * BongoCat 键鼠跟随（桌宠窗口），参考 BongoCat 的「坐在键盘前」交互：
- * - 订阅主进程转发的输入活动脉冲（类型 / 次数 / 时间，鼠标移动额外带方向符号）；
- * - 键盘敲击 → 桌面键盘上对应半区的按键被按下、小颖跟着轻轻敲一下，左右手交替；
- *   快速连续输入 → 一次多按几个键、节奏更快；
- * - 鼠标滑动 → 小鼠标道具与小颖一起朝滑动方向滑过去，停下后回正；鼠标点击 → 左键按下 + 爱心；
- * - 停止输入约 0.9 秒后收起敲击姿态；连续专注 45 分钟提醒起来伸展休息；
+ * - 订阅主进程转发的输入活动脉冲（类型 / 次数 / 时间；键盘只带 W/A/S/D，鼠标点击只带左/右键，
+ *   鼠标移动带方向符号）；
+ * - 敲 W / A / S / D → 桌面小键盘上**对应的那一个键**亮起并按下，小颖跟着朝按键方向轻点一下；
+ *   快速连续输入 → 多个键同时亮起、节奏更快；
+ * - 鼠标滑动 → 小鼠标道具与小颖一起朝滑动方向滑过去，停下后回正；
+ *   点鼠标左键 / 右键 → **对应的那一半按键**亮起，并冒出爱心；
+ * - 停止输入约 0.9 秒后收起敲击 / 跟随姿态；连续专注 45 分钟提醒起来伸展休息；
  * - 关闭开关后立即收起键鼠道具并停止响应。
  *
  * @returns 供 {@link BongoDesk} 与桌宠主体使用的视觉状态
@@ -106,13 +115,14 @@ export function useBongoCat(): BongoVisualState {
     let settings: BongoCatSettings | null = null
     let idleTimer: ReturnType<typeof setTimeout> | null = null
     let keyTimer: ReturnType<typeof setTimeout> | null = null
+    let clickTimer: ReturnType<typeof setTimeout> | null = null
     let leanTimer: ReturnType<typeof setTimeout> | null = null
     let keyWindow: { at: number; count: number }[] = []
     let workStartedAt: number | null = null
     let lastRestRemindAt = Number.NEGATIVE_INFINITY
     let lastMouseMoveAt = Number.NEGATIVE_INFINITY
     let keySeq = 0
-    let side: BongoKeySide = 'left'
+    let clickSeq = 0
 
     const update = (patch: Partial<BongoVisualState>): void => {
       if (!cancelled) {
@@ -139,7 +149,13 @@ export function useBongoCat(): BongoVisualState {
       idleTimer = setTimeout(() => {
         idleTimer = null
         keyWindow = []
-        update({ fast: false, keyPulse: null, lean: ZERO_LEAN, mouseOffset: ZERO_POINT })
+        update({
+          fast: false,
+          keyPulse: null,
+          clickPulse: null,
+          lean: ZERO_LEAN,
+          mouseOffset: ZERO_POINT,
+        })
         resetAnimationIfBongo()
       }, BONGO_IDLE_RESET_MS)
     }
@@ -171,17 +187,18 @@ export function useBongoCat(): BongoVisualState {
         if (!active.keyboard) {
           return
         }
+        const keys = payload.keys ?? []
+        if (keys.length === 0) {
+          // 只有 W / A / S / D 才点亮键盘；其它按键不驱动画面
+          return
+        }
         const profile = BONGO_REACTION_PROFILES[active.sensitivity]
         keyWindow.push({ at: now, count: payload.count })
         keyWindow = keyWindow.filter((entry) => now - entry.at <= profile.keyWindowMs)
         const total = keyWindow.reduce((sum, entry) => sum + entry.count, 0)
         const fast = isFastTyping(total, active.sensitivity)
-        side = side === 'left' ? 'right' : 'left'
         keySeq += 1
-        // 快速连打时一次多按几个键，普通节奏只按一个键
-        const keyCount = fast ? Math.min(3, 1 + Math.floor(payload.count / 2)) : 1
-        const keys = pickBongoKeys(keySeq, keyCount, side)
-        update({ fast, keyPulse: { id: keySeq, side, keys, fast } })
+        update({ fast, keyPulse: { id: keySeq, keys, fast } })
         keyTimer = clearTimer(keyTimer)
         keyTimer = setTimeout(() => {
           keyTimer = null
@@ -195,9 +212,18 @@ export function useBongoCat(): BongoVisualState {
         return
       }
       if (payload.type === 'mouse-click') {
-        if (!cancelled) {
-          setVisual((previous) => ({ ...previous, clickPulse: previous.clickPulse + 1 }))
+        const buttons = payload.buttons ?? []
+        if (buttons.length === 0) {
+          // 鼠标中键 / 侧键不点亮左右键
+          return
         }
+        clickSeq += 1
+        update({ clickPulse: { id: clickSeq, buttons } })
+        clickTimer = clearTimer(clickTimer)
+        clickTimer = setTimeout(() => {
+          clickTimer = null
+          update({ clickPulse: null })
+        }, CLICK_PULSE_MS)
         scheduleIdleReset()
         return
       }
@@ -229,6 +255,7 @@ export function useBongoCat(): BongoVisualState {
       if (!next?.enabled) {
         idleTimer = clearTimer(idleTimer)
         keyTimer = clearTimer(keyTimer)
+        clickTimer = clearTimer(clickTimer)
         leanTimer = clearTimer(leanTimer)
         keyWindow = []
         workStartedAt = null
@@ -245,6 +272,7 @@ export function useBongoCat(): BongoVisualState {
       }
       if (!next.mouse) {
         leanTimer = clearTimer(leanTimer)
+        clickTimer = clearTimer(clickTimer)
       }
       if (!cancelled) {
         setVisual((previous) => ({
@@ -254,6 +282,7 @@ export function useBongoCat(): BongoVisualState {
           mouse: next.mouse,
           fast: next.keyboard ? previous.fast : false,
           keyPulse: next.keyboard ? previous.keyPulse : null,
+          clickPulse: next.mouse ? previous.clickPulse : null,
           mouseOffset: next.mouse ? previous.mouseOffset : ZERO_POINT,
           lean: next.mouse ? previous.lean : ZERO_LEAN,
         }))
@@ -284,6 +313,7 @@ export function useBongoCat(): BongoVisualState {
       offChanged()
       clearTimer(idleTimer)
       clearTimer(keyTimer)
+      clearTimer(clickTimer)
       clearTimer(leanTimer)
     }
   }, [])

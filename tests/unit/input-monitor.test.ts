@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { InputActivityPayload } from '@shared/types/bongocat'
 import {
   INPUT_THROTTLE_MS,
@@ -10,14 +10,17 @@ import {
 interface FakeBackend extends InputHookBackend {
   started: number
   stopped: number
-  emitKey(): void
-  emitMouseDown(): void
+  emitKey(keycode?: number): void
+  emitMouseDown(button?: number): void
   emitMouseMove(delta?: MouseMoveDelta): void
 }
 
+/** libuiohook 按键码（与 UiohookKey 一致） */
+const KEY = { W: 17, A: 30, S: 31, D: 32, SPACE: 57 } as const
+
 function createFakeBackend(options: { failOnStart?: boolean } = {}): FakeBackend {
-  let onKeyDown: () => void = () => undefined
-  let onMouseDown: () => void = () => undefined
+  let onKeyDown: (keycode?: number) => void = () => undefined
+  let onMouseDown: (button?: number) => void = () => undefined
   let onMouseMove: (delta?: MouseMoveDelta) => void = () => undefined
   const backend: FakeBackend = {
     started: 0,
@@ -40,11 +43,11 @@ function createFakeBackend(options: { failOnStart?: boolean } = {}): FakeBackend
     stop: () => {
       backend.stopped += 1
     },
-    emitKey: () => {
-      onKeyDown()
+    emitKey: (keycode) => {
+      onKeyDown(keycode)
     },
-    emitMouseDown: () => {
-      onMouseDown()
+    emitMouseDown: (button) => {
+      onMouseDown(button)
     },
     emitMouseMove: (delta) => {
       onMouseMove(delta)
@@ -57,31 +60,31 @@ function createHarness(backend = createFakeBackend()): {
   backend: FakeBackend
   monitor: InputMonitor
   emitted: InputActivityPayload[]
-  setNow: (value: number) => void
 } {
-  let now = 1000
   const emitted: InputActivityPayload[] = []
   const monitor = new InputMonitor({
     emit: (payload) => {
       emitted.push(payload)
     },
     backendFactory: () => backend,
-    clock: () => now,
+    clock: () => Date.now(),
   })
-  return {
-    backend,
-    monitor,
-    emitted,
-    setNow: (value: number) => {
-      now = value
-    },
-  }
+  return { backend, monitor, emitted }
 }
 
 describe('InputMonitor', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(1000)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('启动前不转发任何事件；重复启动返回 false', () => {
     const { monitor, emitted, backend } = createHarness()
-    backend.emitKey()
+    backend.emitKey(KEY.W)
     expect(emitted).toHaveLength(0)
     expect(monitor.isRunning).toBe(false)
 
@@ -91,65 +94,99 @@ describe('InputMonitor', () => {
     expect(backend.started).toBe(1)
   })
 
-  it('键盘事件按节流窗口聚合计数，脉冲只含类型 / 次数 / 时间', () => {
-    const { monitor, emitted, backend, setNow } = createHarness()
+  it('键盘脉冲只附带 W / A / S / D 中真实按下的键，并在节流窗口结束时补发', () => {
+    const { monitor, emitted, backend } = createHarness()
     monitor.start()
 
-    backend.emitKey()
-    expect(emitted).toEqual([{ type: 'keyboard', count: 1, at: 1000 }])
+    backend.emitKey(KEY.A)
+    expect(emitted).toEqual([{ type: 'keyboard', count: 1, at: 1000, keys: ['a'] }])
 
-    setNow(1050)
-    backend.emitKey()
-    setNow(1119)
-    backend.emitKey()
+    vi.advanceTimersByTime(50)
+    backend.emitKey(KEY.W)
+    vi.advanceTimersByTime(69)
+    backend.emitKey(KEY.SPACE)
+    // 窗口内的 W 与非 WASD 按键还没发出去
     expect(emitted).toHaveLength(1)
 
-    setNow(1000 + INPUT_THROTTLE_MS.keyboard)
-    backend.emitKey()
+    vi.advanceTimersByTime(1)
     expect(emitted).toHaveLength(2)
-    expect(emitted[1]).toEqual({ type: 'keyboard', count: 3, at: 1120 })
+    expect(emitted[1]).toEqual({ type: 'keyboard', count: 2, at: 1120, keys: ['w'] })
 
-    // 隐私约束：载荷只有类型 / 计数 / 时间，不含任何按键内容
+    // 隐私约束：只出现白名单纯的键名，不包含键码 / 字符
     for (const payload of emitted) {
-      expect(Object.keys(payload).sort()).toEqual(['at', 'count', 'type'])
+      expect(payload.keys?.every((key) => ['w', 'a', 's', 'd'].includes(key)) ?? true).toBe(true)
       expect(JSON.stringify(payload)).not.toContain('keycode')
     }
   })
 
-  it('鼠标点击与移动分别按各自节流间隔聚合', () => {
-    const { monitor, emitted, backend, setNow } = createHarness()
+  it('同一窗口内按下多个 WASD 会全部带上；其它按键只计数不识别', () => {
+    const { monitor, emitted, backend } = createHarness()
     monitor.start()
 
-    backend.emitMouseMove()
-    setNow(1100)
-    backend.emitMouseMove()
-    expect(emitted).toHaveLength(1)
-    setNow(1000 + INPUT_THROTTLE_MS['mouse-move'])
-    backend.emitMouseMove()
-    expect(emitted).toHaveLength(2)
-    expect(emitted[1]).toEqual({ type: 'mouse-move', count: 2, at: 1150 })
+    backend.emitKey(KEY.W)
+    expect(emitted[0]?.keys).toEqual(['w'])
 
-    setNow(2000)
-    backend.emitMouseDown()
-    backend.emitMouseDown()
-    setNow(2000 + INPUT_THROTTLE_MS['mouse-click'])
-    backend.emitMouseDown()
-    const clicks = emitted.filter((payload) => payload.type === 'mouse-click')
-    expect(clicks).toHaveLength(2)
-    expect(clicks[0]?.count).toBe(1)
-    expect(clicks[1]?.count).toBe(2)
+    vi.advanceTimersByTime(30)
+    backend.emitKey(KEY.D)
+    backend.emitKey(KEY.SPACE)
+    backend.emitKey(KEY.A)
+    vi.advanceTimersByTime(90)
+    expect(emitted[1]).toEqual({
+      type: 'keyboard',
+      count: 3,
+      at: 1120,
+      keys: ['d', 'a'],
+    })
+
+    // 非 WASD 按键：只计数，脉冲里没有任何键名
+    vi.advanceTimersByTime(200)
+    backend.emitKey(KEY.SPACE)
+    vi.advanceTimersByTime(INPUT_THROTTLE_MS.keyboard)
+    const last = emitted[emitted.length - 1]
+    expect(last?.count).toBeGreaterThan(0)
+    expect(last?.keys).toBeUndefined()
+  })
+
+  it('鼠标点击只区分左键 / 右键，中键只计数不点亮，窗口结束时补发', () => {
+    const { monitor, emitted, backend } = createHarness()
+    monitor.start()
+
+    backend.emitMouseDown(1)
+    expect(emitted[0]).toEqual({ type: 'mouse-click', count: 1, at: 1000, buttons: ['left'] })
+
+    vi.advanceTimersByTime(20)
+    backend.emitMouseDown(2)
+    vi.advanceTimersByTime(20)
+    backend.emitMouseDown(1)
+    expect(emitted).toHaveLength(1)
+    vi.advanceTimersByTime(40)
+    expect(emitted[1]).toEqual({
+      type: 'mouse-click',
+      count: 2,
+      at: 1080,
+      buttons: ['right', 'left'],
+    })
+
+    // 中键：只计数，不带 buttons
+    backend.emitMouseDown(3)
+    vi.advanceTimersByTime(INPUT_THROTTLE_MS['mouse-click'])
+    expect(emitted[2]).toEqual({ type: 'mouse-click', count: 1, at: 1160 })
+    expect(emitted[2]?.buttons).toBeUndefined()
   })
 
   it('鼠标移动脉冲只带粗粒度方向符号，不携带坐标或轨迹', () => {
-    const { monitor, emitted, backend, setNow } = createHarness()
+    const { monitor, emitted, backend } = createHarness()
     monitor.start()
 
     backend.emitMouseMove({ dx: 12, dy: -3 })
     expect(emitted[0]).toEqual({ type: 'mouse-move', count: 1, at: 1000, dirX: 1, dirY: -1 })
 
-    setNow(1050)
+    vi.advanceTimersByTime(50)
     backend.emitMouseMove({ dx: -2, dy: 0 })
-    setNow(1000 + INPUT_THROTTLE_MS['mouse-move'])
+    vi.advanceTimersByTime(100)
+    // 鼠标移动不做尾部补发
+    expect(emitted).toHaveLength(1)
+
     backend.emitMouseMove({ dx: 0, dy: 4 })
     // 方向取聚合窗口内最近一次非零位移，竖直方向沿用窗口内上一次的符号
     expect(emitted[1]).toEqual({ type: 'mouse-move', count: 2, at: 1150, dirX: -1, dirY: 1 })
@@ -161,22 +198,28 @@ describe('InputMonitor', () => {
     }
   })
 
-  it('停止后不再转发事件，重新启动不会重复注册回调', () => {
+  it('停止后不再转发事件，并清除尚未补发的定时器', () => {
     const { monitor, emitted, backend } = createHarness()
     monitor.start()
-    backend.emitKey()
+    backend.emitKey(KEY.W)
     expect(emitted).toHaveLength(1)
 
+    vi.advanceTimersByTime(50)
+    backend.emitKey(KEY.A)
     monitor.stop()
     expect(monitor.isRunning).toBe(false)
     expect(backend.stopped).toBe(1)
-    backend.emitKey()
+    vi.advanceTimersByTime(300)
+    expect(emitted).toHaveLength(1)
+
+    backend.emitKey(KEY.D)
     expect(emitted).toHaveLength(1)
 
     expect(monitor.start()).toBe(true)
     expect(backend.started).toBe(2)
-    backend.emitKey()
+    backend.emitKey(KEY.D)
     expect(emitted).toHaveLength(2)
+    expect(emitted[1]?.keys).toEqual(['d'])
   })
 
   it('后端启动失败时返回 false 且不影响后续重试', () => {

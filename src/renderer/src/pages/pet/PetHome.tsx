@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { PET_STAGE_INSET, PET_STAGE_SIZE } from '@shared/constants'
+import type { BongoKeyName } from '@shared/types/bongocat'
 import type { EffectName } from '@shared/types/character'
 import type { PetPosition } from '@shared/types/pet-window'
 import { eventBus } from '@/core/event-bus'
@@ -27,6 +28,14 @@ const BUBBLE_MAX_WIDTH_PX = 200
 
 /** 鼠标点击时桌宠主体的按压反馈时长（ms） */
 const CLICK_TAP_DURATION_MS = 240
+
+/** 按下 W / A / S / D 时主体朝按键方向轻点的位移与微倾（朝哪个键按，就往哪边点一下） */
+const KEY_TAP_MOTION: Record<BongoKeyName, { x: number; y: number; rotate: number }> = {
+  w: { x: 0, y: -3, rotate: 0 },
+  a: { x: -2.5, y: -1, rotate: -2.2 },
+  s: { x: 0, y: 2.5, rotate: 0 },
+  d: { x: 2.5, y: -1, rotate: 2.2 },
+}
 
 /** 程序化动效名 -> CSS 类名 */
 const EFFECT_CLASS: Record<EffectName, string> = {
@@ -110,34 +119,36 @@ export function PetHome(): React.JSX.Element {
     }
   }, [])
 
-  // BongoCat：每次键盘敲击让主体跟着轻点一下（左右手交替方向），不再整张立绘抖动
+  // BongoCat：按下 W / A / S / D 时主体朝对应按键方向轻点一下，不再整张立绘抖动
   const keyPulseId = bongo.keyPulse?.id ?? 0
-  const keySide = bongo.keyPulse?.side ?? 'left'
+  const keyName: BongoKeyName = bongo.keyPulse?.keys[0] ?? 'w'
   const keyFast = bongo.keyPulse?.fast ?? false
   useEffect(() => {
     const node = tapRef.current
     if (keyPulseId === 0 || !node || typeof node.animate !== 'function') {
       return undefined
     }
-    const tilt = keySide === 'left' ? -1.8 : 1.8
+    const motion = KEY_TAP_MOTION[keyName]
     const tap = node.animate(
       [
-        { transform: 'translateY(0) rotate(0deg)' },
-        { transform: `translateY(-3px) rotate(${tilt}deg)` },
-        { transform: 'translateY(0) rotate(0deg)' },
+        { transform: 'translate(0px, 0px) rotate(0deg)' },
+        {
+          transform: `translate(${motion.x}px, ${motion.y}px) rotate(${motion.rotate}deg)`,
+        },
+        { transform: 'translate(0px, 0px) rotate(0deg)' },
       ],
       { duration: keyFast ? 110 : 150, easing: 'ease-out' },
     )
     return () => {
       tap.cancel()
     }
-  }, [keyPulseId, keySide, keyFast])
+  }, [keyPulseId, keyName, keyFast])
 
-  // BongoCat：鼠标点击时主体轻轻按一下
-  const clickPulse = bongo.clickPulse
+  // BongoCat：鼠标左键 / 右键点击时主体轻轻按一下
+  const clickPulseId = bongo.clickPulse?.id ?? 0
   useEffect(() => {
     const node = tapRef.current
-    if (clickPulse === 0 || !node || typeof node.animate !== 'function') {
+    if (clickPulseId === 0 || !node || typeof node.animate !== 'function') {
       return undefined
     }
     const press = node.animate(
@@ -151,7 +162,7 @@ export function PetHome(): React.JSX.Element {
     return () => {
       press.cancel()
     }
-  }, [clickPulse])
+  }, [clickPulseId])
 
   const handlePointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
