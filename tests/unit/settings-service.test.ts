@@ -94,6 +94,7 @@ describe('SettingsService', () => {
       mouse: true,
       sensitivity: 'high',
       privacyAcknowledged: true,
+      keys: ['q', 'w', 'a', 's'],
     })
     expect(new SettingsService(db).getBongoCat()).toEqual({
       enabled: true,
@@ -101,6 +102,7 @@ describe('SettingsService', () => {
       mouse: true,
       sensitivity: 'high',
       privacyAcknowledged: true,
+      keys: ['q', 'w', 'a', 's'],
     })
 
     db.run(`UPDATE user_settings SET value = '{"sensitivity":"turbo"}' WHERE key = 'bongocat'`)
@@ -110,6 +112,7 @@ describe('SettingsService', () => {
       mouse: true,
       sensitivity: 'normal',
       privacyAcknowledged: false,
+      keys: ['w', 'a', 's', 'd'],
     })
     db.close()
   })

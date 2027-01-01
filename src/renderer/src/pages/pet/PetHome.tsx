@@ -28,12 +28,16 @@ const BUBBLE_MAX_WIDTH_PX = 200
 /** 鼠标点击时桌宠主体的按压反馈时长（ms） */
 const CLICK_TAP_DURATION_MS = 240
 
-/** 按下 W / A / S / D 时主体朝按键方向轻点的位移与微倾（朝哪个键按，就往哪边点一下） */
+/** 按下已显示的键帽时主体朝按键方向轻点的位移与微倾（朝哪个键按，就往哪边点一下） */
 const KEY_TAP_MOTION: Record<BongoKeyName, { x: number; y: number; rotate: number }> = {
+  q: { x: -2.5, y: -2, rotate: -2.2 },
   w: { x: 0, y: -3, rotate: 0 },
+  e: { x: 2.5, y: -2, rotate: 2.2 },
+  r: { x: 3, y: -1, rotate: 2.5 },
   a: { x: -2.5, y: -1, rotate: -2.2 },
   s: { x: 0, y: 2.5, rotate: 0 },
   d: { x: 2.5, y: -1, rotate: 2.2 },
+  f: { x: 2.5, y: 2, rotate: 2 },
 }
 
 /** 程序化动效名 -> CSS 类名 */
@@ -328,6 +332,7 @@ export function PetHome(): React.JSX.Element {
               <BongoDesk
                 keyboard={bongo.keyboard}
                 mouse={bongo.mouse}
+                keys={bongo.keys}
                 fast={bongo.fast}
                 keyPulse={bongo.keyPulse}
                 clickPulse={bongo.clickPulse}

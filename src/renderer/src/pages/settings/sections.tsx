@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { AppInfo } from '@shared/types/app'
+import { normalizeBongoKeys } from '@shared/domain/bongocat'
 import {
   BONGO_HOTKEY_LABEL,
+  BONGO_KEYS,
   BONGO_SENSITIVITIES,
   BONGO_SENSITIVITY_LABELS,
   type BongoCatSettings,
@@ -737,14 +739,14 @@ export function BongoCatSection(): React.JSX.Element {
       <SectionHeader
         icon="⌨️"
         title="BongoCat"
-        description="开启后，小颖会坐到小键盘前：键盘只点亮你按下的 W / A / S / D，鼠标左键 / 右键 / 中键按哪个亮哪个，滚动滚轮时中键常亮；所有监听默认关闭。"
+        description="开启后，小颖面前会出现独立键帽（没有键盘底座）：默认只显示 W / A / S / D 四个键，可在下方自定义要显示的按键；按哪个亮哪个，鼠标左键 / 右键 / 中键按哪个亮哪个，滚动滚轮时中键常亮；所有监听默认关闭。"
       />
 
       <Card title="隐私说明（必读）">
         <ul className="space-y-1.5 text-[13px] leading-5 text-ink-secondary">
           <li>
-            只识别 W / A / S / D 与鼠标左键 / 右键 /
-            中键：键盘只比对这四个键是否被按下（用来点亮对应键帽），
+            只识别 Q / W / E / R / A / S / D / F 与鼠标左键 / 右键 /
+            中键：键盘只比对这些键是否被按下（用来点亮对应键帽，未显示的键不点亮），
             其它按键只计数、不识别；鼠标点击区分左键、右键、中键，侧键只计数；滚轮只统计「正在滚动」，
             不读取方向、幅度或内容。不读取字符、大小写或输入法内容。
           </li>
@@ -799,7 +801,7 @@ export function BongoCatSection(): React.JSX.Element {
             {confirmOpen && !settings.privacyAcknowledged && (
               <div className="mt-2 rounded-[14px] border border-primary/30 bg-primary-soft/60 p-3">
                 <p className="text-[13px] leading-5 text-ink">
-                  确认开启后，小颖会开始监听键盘与鼠标活动（只识别 W / A / S / D
+                  确认开启后，小颖会开始监听键盘与鼠标活动（只识别 Q / W / E / R / A / S / D / F
                   与鼠标左右键、中键及是否在滚动滚轮，不记录按键内容）；
                   你可以随时在托盘菜单关闭，或按 {BONGO_HOTKEY_LABEL} 立即关闭。
                 </p>
@@ -832,7 +834,7 @@ export function BongoCatSection(): React.JSX.Element {
 
             <FieldRow
               label="键盘跟随"
-              hint="按下 W / A / S / D 时小键盘上对应的键亮起，小颖朝按键方向轻点；快速连打节奏更快"
+              hint="按下已显示的键帽时对应的键亮起，小颖朝按键方向轻点；快速连打节奏更快"
             >
               <ToggleSwitch
                 checked={settings.keyboard}
@@ -860,6 +862,51 @@ export function BongoCatSection(): React.JSX.Element {
                 }}
               />
             </FieldRow>
+          </Card>
+
+          <Card title="显示的按键">
+            <p className="mb-3 text-[13px] leading-5 text-ink-secondary">
+              桌面只显示选中的独立键帽（不含键盘底座）；默认是 W A S D 四个键，可自定义为 Q / W / E
+              / R / A / S / D / F 中的任意几个（最多 8 个、至少保留 1 个，按 Q W E R A S D F
+              的固定顺序排列）。
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {BONGO_KEYS.map((key) => {
+                const isActive = settings.keys.includes(key)
+                const isLastOne = isActive && settings.keys.length <= 1
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-label={`显示的按键 ${key.toUpperCase()}`}
+                    aria-pressed={isActive}
+                    disabled={busy || isLastOne}
+                    title={isLastOne ? '至少保留一个按键' : undefined}
+                    onClick={() => {
+                      const picked = isActive
+                        ? settings.keys.filter((item) => item !== key)
+                        : [...settings.keys, key]
+                      const nextKeys = normalizeBongoKeys(picked)
+                      void save(
+                        { ...settings, keys: nextKeys },
+                        `已设置显示按键：${nextKeys.map((item) => item.toUpperCase()).join(' ')}`,
+                      )
+                    }}
+                    className={`h-10 w-10 rounded-[12px] border-2 text-[15px] font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
+                      isActive
+                        ? 'border-primary bg-primary-soft/60 text-primary shadow-[0_4px_10px_rgba(139,108,246,0.18)]'
+                        : 'border-line bg-white text-ink hover:border-primary/40'
+                    }`}
+                  >
+                    {key.toUpperCase()}
+                  </button>
+                )
+              })}
+            </div>
+            <p className="mt-3 text-[12px] leading-5 text-ink-tertiary">
+              当前显示：{settings.keys.map((key) => key.toUpperCase()).join(' ') || 'W A S D'}（共{' '}
+              {settings.keys.length} 个键）
+            </p>
           </Card>
 
           <Card title="灵敏度">

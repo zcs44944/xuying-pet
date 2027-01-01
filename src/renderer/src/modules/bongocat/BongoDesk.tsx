@@ -1,35 +1,57 @@
-import { BONGO_KEYS, type BongoKeyName } from '@shared/types/bongocat'
+import { DEFAULT_BONGO_KEYS, type BongoKeyName } from '@shared/types/bongocat'
 import type { BongoClickPulse, BongoKeyPulse } from '@/hooks/use-bongo-cat'
 
 /** 键鼠道具所在的舞台逻辑尺寸（与 PET_STAGE_SIZE 一致） */
 const STAGE_SIZE = 240
-/** 键盘底座（只放 W / A / S / D 四个键） */
-const BOARD_X = 32
-const BOARD_Y = 7
-const BOARD_WIDTH = 102
-const BOARD_HEIGHT = 62
-/** 键帽尺寸与间距 */
-const KEY_WIDTH = 26
-const KEY_HEIGHT = 21
+/** 键帽尺寸与间距（只有独立键帽，没有键盘底座） */
+const KEY_WIDTH = 28
+const KEY_HEIGHT = 24
 const KEY_GAP = 4
-const KEY_PAD = 8
+/** 键帽可用区域（小鼠标左侧）：水平范围与垂直中心线 */
+const KEY_AREA_LEFT = 14
+const KEY_AREA_WIDTH = 144
+const KEY_AREA_CENTER_Y = 42
+
+/**
+ * 键帽按实体键盘的位置摆放（不是排成一条直线）：
+ * 上排 Q W E R，下排 A S D F 并向右侧错开半格，与真实键盘的错位一致；
+ * 自定义只显示部分键时，仍保持它们在键盘上的相对位置与错位关系。
+ */
+const KEY_POSITIONS: Record<BongoKeyName, { col: number; row: number }> = {
+  q: { col: 0, row: 0 },
+  w: { col: 1, row: 0 },
+  e: { col: 2, row: 0 },
+  r: { col: 3, row: 0 },
+  a: { col: 0.4, row: 1 },
+  s: { col: 1.4, row: 1 },
+  d: { col: 2.4, row: 1 },
+  f: { col: 3.4, row: 1 },
+}
+/** 每列的水平步长与每行的垂直步长 */
+const KEY_COL_STEP = KEY_WIDTH + KEY_GAP
+const KEY_ROW_STEP = KEY_HEIGHT + KEY_GAP
 /** 小鼠标位置（左上角）与尺寸 */
 const MOUSE_X = 172
 const MOUSE_Y = 18
 const MOUSE_WIDTH = 34
 const MOUSE_HEIGHT = 48
 
-/** WASD 键位布局（W 在上居中，A S D 在下排）与默认键帽颜色、键帽文字 */
-const KEY_LAYOUT: Record<BongoKeyName, { col: number; row: number; label: string; color: string }> =
-  {
-    w: { col: 1, row: 0, label: 'W', color: '#e9e2ff' },
-    a: { col: 0, row: 1, label: 'A', color: '#ffe3f1' },
-    s: { col: 1, row: 1, label: 'S', color: '#dff2ff' },
-    d: { col: 2, row: 1, label: 'D', color: '#fff4d6' },
-  }
+/** 各键帽的默认底色与文字（键帽排列顺序由设置里的 columns 顺序决定） */
+const KEY_STYLES: Record<BongoKeyName, { label: string; color: string }> = {
+  q: { label: 'Q', color: '#dff5ea' },
+  w: { label: 'W', color: '#e9e2ff' },
+  e: { label: 'E', color: '#ece4ff' },
+  r: { label: 'R', color: '#ffe6dc' },
+  a: { label: 'A', color: '#ffe3f1' },
+  s: { label: 'S', color: '#dff2ff' },
+  d: { label: 'D', color: '#fff4d6' },
+  f: { label: 'F', color: '#f0f5d6' },
+}
 
 /** 键帽按下时的颜色 */
 const KEY_PRESSED_FILL = '#b79cff'
+/** 键帽底部厚度阴影颜色（营造悬浮立体感，不再需要键盘底座） */
+const KEY_BASE_SHADOW = '#d8cbf3'
 /** 鼠标左键 / 右键 / 中键亮起时的颜色（左粉、右紫、中青，一眼分清） */
 const MOUSE_LEFT_PRESSED_FILL = '#ff9fc7'
 const MOUSE_RIGHT_PRESSED_FILL = '#b79cff'
@@ -41,9 +63,11 @@ interface BongoDeskProps {
   keyboard: boolean
   /** 是否展示鼠标 */
   mouse: boolean
+  /** 要显示的键帽（默认 W A S D，可在设置里自定义，最多 Q W E R A S D F） */
+  keys: BongoKeyName[]
   /** 是否快速连打 */
   fast: boolean
-  /** 当前敲击脉冲（只会包含真实按下的 W / A / S / D） */
+  /** 当前敲击脉冲（只会包含真实按下且当前显示的键） */
   keyPulse: BongoKeyPulse | null
   /** 当前鼠标点击脉冲（只会包含真实按下的 left / right / middle） */
   clickPulse: BongoClickPulse | null
@@ -55,7 +79,8 @@ interface BongoDeskProps {
 
 /**
  * BongoCat 模式的键鼠桌面道具（纯 SVG，随桌宠一起缩放）：
- * - 键盘：只画 W / A / S / D 四个键，真实按下哪个键就只点亮并按下哪个键；
+ * - 键盘：没有键盘底座，只画设置里选中的独立键帽（默认 W A S D，可自定义最多 8 个），
+ *   真实按下哪个键就只点亮并按下哪个键；
  * - 鼠标：左键 / 右键 / 中键各自独立——点哪边亮哪边、点中键亮中键，并冒出爱心；
  *   滚动滚轮时中键**保持常亮**（松开滚轮一段时间后熄灭）；
  * - 鼠标整体跟随真实鼠标滑动方向滑动。
@@ -64,6 +89,7 @@ interface BongoDeskProps {
 export function BongoDesk({
   keyboard,
   mouse,
+  keys,
   fast,
   keyPulse,
   clickPulse,
@@ -72,6 +98,18 @@ export function BongoDesk({
 }: BongoDeskProps): React.JSX.Element {
   const pressedKeys = new Set(keyPulse?.keys ?? [])
   const keyPulseId = keyPulse?.id ?? 0
+  const visibleKeys = keys.length > 0 ? keys : [...DEFAULT_BONGO_KEYS]
+  // 按键盘位置求包围盒，再把整组键帽居中到小鼠标左侧
+  const keyCols = visibleKeys.map((key) => KEY_POSITIONS[key].col)
+  const keyRows = visibleKeys.map((key) => KEY_POSITIONS[key].row)
+  const minCol = Math.min(...keyCols)
+  const maxCol = Math.max(...keyCols)
+  const minRow = Math.min(...keyRows)
+  const maxRow = Math.max(...keyRows)
+  const gridWidth = (maxCol - minCol) * KEY_COL_STEP + KEY_WIDTH
+  const gridHeight = (maxRow - minRow) * KEY_ROW_STEP + KEY_HEIGHT
+  const gridLeft = KEY_AREA_LEFT + (KEY_AREA_WIDTH - gridWidth) / 2
+  const gridTop = KEY_AREA_CENTER_Y - gridHeight / 2
   const pressedButtons = new Set(clickPulse?.buttons ?? [])
   const clickPulseId = clickPulse?.id ?? 0
   const leftPressed = pressedButtons.has('left')
@@ -89,41 +127,14 @@ export function BongoDesk({
         viewBox={`0 0 ${STAGE_SIZE} 74`}
         className="pointer-events-none block h-full w-full overflow-visible"
       >
-        <defs>
-          <linearGradient id="bongo-kb-base" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="100%" stopColor="#efe7ff" />
-          </linearGradient>
-        </defs>
-
         {keyboard && (
           <g>
-            <rect
-              x={BOARD_X}
-              y={BOARD_Y}
-              width={BOARD_WIDTH}
-              height={BOARD_HEIGHT}
-              rx="15"
-              fill="url(#bongo-kb-base)"
-              stroke="#d7c8f7"
-              strokeWidth="1.3"
-            />
-            <rect
-              x={BOARD_X + 2.5}
-              y={BOARD_Y + 2.5}
-              width={BOARD_WIDTH - 5}
-              height={BOARD_HEIGHT - 5}
-              rx="12.5"
-              fill="none"
-              stroke="#ffffff"
-              strokeWidth="1"
-              opacity="0.9"
-            />
-            {BONGO_KEYS.map((keyName) => {
-              const layout = KEY_LAYOUT[keyName]
+            {visibleKeys.map((keyName) => {
+              const style = KEY_STYLES[keyName]
               const isPressed = pressedKeys.has(keyName)
-              const x = BOARD_X + KEY_PAD + layout.col * (KEY_WIDTH + KEY_GAP)
-              const y = BOARD_Y + KEY_PAD + layout.row * (KEY_HEIGHT + KEY_GAP)
+              const slot = KEY_POSITIONS[keyName]
+              const x = gridLeft + (slot.col - minCol) * KEY_COL_STEP
+              const y = gridTop + (slot.row - minRow) * KEY_ROW_STEP
               return (
                 <g
                   key={isPressed ? `${keyName}-${keyPulseId}` : keyName}
@@ -131,13 +142,22 @@ export function BongoDesk({
                   data-pressed={isPressed ? 'true' : 'false'}
                   className={isPressed ? 'bongo-key bongo-key-down' : 'bongo-key'}
                 >
+                  {/* 键帽底部厚度：只有独立键帽，不需要键盘底座 */}
+                  <rect
+                    x={x}
+                    y={y + 2}
+                    width={KEY_WIDTH}
+                    height={KEY_HEIGHT}
+                    rx="7"
+                    fill={KEY_BASE_SHADOW}
+                  />
                   <rect
                     x={x}
                     y={y}
                     width={KEY_WIDTH}
                     height={KEY_HEIGHT}
-                    rx="6"
-                    fill={isPressed ? KEY_PRESSED_FILL : layout.color}
+                    rx="7"
+                    fill={isPressed ? KEY_PRESSED_FILL : style.color}
                     stroke={isPressed ? '#977cf5' : '#e4daf9'}
                     strokeWidth="1.1"
                   />
@@ -146,34 +166,34 @@ export function BongoDesk({
                     y={y + KEY_HEIGHT / 2 + 0.5}
                     textAnchor="middle"
                     dominantBaseline="central"
-                    fontSize="11.5"
+                    fontSize="12.5"
                     fontWeight="700"
                     fill={isPressed ? '#ffffff' : '#7c7395'}
                   >
-                    {layout.label}
+                    {style.label}
                   </text>
                 </g>
               )
             })}
 
-            {/* 敲击线：每敲一下在键盘左侧闪出，快速连打时更密 */}
+            {/* 敲击线：每敲一下在键帽左侧闪出，快速连打时更密 */}
             {keyPulse && (
               <g key={`marks-${keyPulse.id}`} className="bongo-press-marks">
                 <path
-                  d={`M${BOARD_X - 6} 18 L${BOARD_X - 14} 13`}
+                  d={`M${gridLeft - 6} ${gridTop + 6} L${gridLeft - 14} ${gridTop + 1}`}
                   stroke="#ffd66b"
                   strokeWidth="2.6"
                   strokeLinecap="round"
                 />
                 <path
-                  d={`M${BOARD_X - 4} 10 L${BOARD_X - 8} 3`}
+                  d={`M${gridLeft - 4} ${gridTop - 2} L${gridLeft - 8} ${gridTop - 9}`}
                   stroke="#ffd66b"
                   strokeWidth="2.6"
                   strokeLinecap="round"
                 />
                 {fast && (
                   <path
-                    d={`M${BOARD_X - 8} 25 L${BOARD_X - 16} 23`}
+                    d={`M${gridLeft - 8} ${gridTop + 14} L${gridLeft - 16} ${gridTop + 12}`}
                     stroke="#ffc94d"
                     strokeWidth="2.6"
                     strokeLinecap="round"

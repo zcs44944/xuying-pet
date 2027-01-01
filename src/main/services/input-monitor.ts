@@ -15,7 +15,7 @@ export interface MouseMoveDelta {
 
 /**
  * 钩子后端：只把「按键码 / 鼠标键编码 / 鼠标位移 / 是否滚动」交给监听器做白名单判断。
- * - 键盘只读取 `keycode` 数字用于比对 W / A / S / D（不读取字符、修饰键状态）；
+ * - 键盘只读取 `keycode` 数字用于比对 Q / W / E / R / A / S / D / F（不读取字符、修饰键状态）；
  * - 鼠标点击只读取 `button` 数字用于区分左键 / 右键 / 中键；
  * - 鼠标移动只读取相邻两次坐标的差，坐标本身不保存；
  * - 鼠标滚轮只回调「滚动发生了」，不读取方向与幅度。
@@ -30,7 +30,7 @@ export interface InputHookBackend {
 }
 
 export interface InputMonitorOptions {
-  /** 发出聚合后的活动脉冲（类型 / 次数 / 时间 + W/A/S/D、鼠标左右键、鼠标移动方向） */
+  /** 发出聚合后的活动脉冲（类型 / 次数 / 时间 + QWERASDF 按键、鼠标左右键、鼠标移动方向） */
   emit: (payload: InputActivityPayload) => void
   /** 钩子后端工厂，缺省使用 uiohook-napi；测试可注入假后端 */
   backendFactory?: () => InputHookBackend
@@ -60,7 +60,7 @@ interface PendingState {
   dirX: number
   /** 聚合窗口内最近一次非零鼠标垂直位移的方向（只存符号） */
   dirY: number
-  /** 聚合窗口内按下的 W / A / S / D（去重、保序） */
+  /** 聚合窗口内按下的 Q / W / E / R / A / S / D / F（去重、保序） */
   keys: BongoKeyName[]
   /** 聚合窗口内按下的鼠标左 / 右键 / 中键（去重、保序） */
   buttons: BongoMouseButton[]
@@ -169,7 +169,7 @@ function createUiohookBackend(): InputHookBackend {
  * 全局键鼠活动监听（主进程）。
  *
  * 隐私设计：
- * - 键盘只识别 W / A / S / D 四个键、鼠标只区分左键 / 右键 / 中键，用于点亮对应键帽；
+ * - 键盘只识别 Q / W / E / R / A / S / D / F 八个键、鼠标只区分左键 / 右键 / 中键，用于点亮对应键帽；
  *   其它按键与鼠标侧键只计数，不识别、不传出；不读取字符、大小写或输入法内容；
  * - 滚轮只统计「滚动发生了」，不读取方向、幅度或内容；
  * - 对外只发出 `{ type, count, at }` 聚合脉冲（键盘附带 keys、鼠标点击附带 buttons、

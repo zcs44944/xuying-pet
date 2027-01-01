@@ -10,6 +10,14 @@ export const BONGO_SENSITIVITY_LABELS: Record<BongoSensitivity, string> = {
   high: '高',
 }
 
+/** 可显示的键盘按键池：也是桌面键帽的排列顺序（最多 Q W E R A S D F 八个键） */
+export const BONGO_KEYS = ['q', 'w', 'e', 'r', 'a', 's', 'd', 'f'] as const
+
+export type BongoKeyName = (typeof BONGO_KEYS)[number]
+
+/** 默认显示的四个键（W A S D） */
+export const DEFAULT_BONGO_KEYS: readonly BongoKeyName[] = ['w', 'a', 's', 'd']
+
 /** BongoCat 键鼠跟随设置（默认关闭，开启前必须确认隐私说明） */
 export interface BongoCatSettings {
   /** 总开关 */
@@ -22,6 +30,8 @@ export interface BongoCatSettings {
   sensitivity: BongoSensitivity
   /** 是否已阅读并确认隐私说明（首次开启前必须为 true） */
   privacyAcknowledged: boolean
+  /** 桌面显示的键帽（默认 W A S D，可自定义为 Q W E R A S D F 中的若干个） */
+  keys: BongoKeyName[]
 }
 
 /** 默认设置：一切监听默认关闭 */
@@ -31,6 +41,7 @@ export const DEFAULT_BONGO_CAT_SETTINGS: BongoCatSettings = {
   mouse: true,
   sensitivity: 'normal',
   privacyAcknowledged: false,
+  keys: [...DEFAULT_BONGO_KEYS],
 }
 
 /** BongoCat 运行状态（IPC 返回给渲染进程） */
@@ -56,11 +67,6 @@ export const INPUT_ACTIVITY_TYPES = [
 
 export type InputActivityType = (typeof INPUT_ACTIVITY_TYPES)[number]
 
-/** 键鼠场景里会被点亮的键盘按键（只识别 W / A / S / D 四个键） */
-export const BONGO_KEYS = ['w', 'a', 's', 'd'] as const
-
-export type BongoKeyName = (typeof BONGO_KEYS)[number]
-
 /** 键鼠场景里会被点亮的鼠标按键（左键 / 右键 / 中键） */
 export const BONGO_MOUSE_BUTTONS = ['left', 'right', 'middle'] as const
 
@@ -72,7 +78,7 @@ export type InputDirection = -1 | 0 | 1
 /**
  * 主进程 -> 渲染进程的输入活动脉冲。
  * 隐私约定：只包含类型、聚合次数与时间戳；为了点亮对应键帽，键盘只附带本次聚合窗口内
- * 被按下的 W / A / S / D（其它键不识别，只计数），鼠标点击只附带左键 / 右键 / 中键
+ * 被按下的 Q / W / E / R / A / S / D / F（其它键只计数），鼠标点击只附带左键 / 右键 / 中键
  * （其它键只计数）；鼠标移动只附带粗粒度方向符号；滚轮只表示「在滚动」，不带方向与幅度。
  * 绝不包含按键字符、完整键码、坐标、轨迹或历史。
  */
@@ -82,7 +88,7 @@ export interface InputActivityPayload {
   count: number
   /** 事件时间（Unix 毫秒） */
   at: number
-  /** 键盘脉冲：本次聚合窗口内按下的 W / A / S / D（其它按键不在此列，缺省表示没有） */
+  /** 键盘脉冲：本次聚合窗口内按下的 Q / W / E / R / A / S / D / F（其它按键不在此列，缺省表示没有） */
   keys?: BongoKeyName[]
   /** 鼠标点击脉冲：本次聚合窗口内按下的鼠标键（仅左键 / 右键 / 中键，缺省表示其它键） */
   buttons?: BongoMouseButton[]

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { FEED_ITEM_IDS } from './data/feed-items'
-import { BONGO_SENSITIVITIES } from './types/bongocat'
+import { BONGO_KEYS, BONGO_SENSITIVITIES, DEFAULT_BONGO_KEYS } from './types/bongocat'
 import { BIRTHDAY_WHO } from './types/calendar'
 import { CONFIG_SCHEMA_VERSION } from './types/data'
 import { EFFECT_NAMES } from './types/character'
@@ -106,6 +106,13 @@ export const bongoCatSettingsSchema = z.object({
   mouse: z.boolean(),
   sensitivity: z.enum(BONGO_SENSITIVITIES),
   privacyAcknowledged: z.boolean(),
+  // 旧版导出文件没有该字段，缺省显示默认的 W A S D
+  keys: z
+    .array(z.enum(BONGO_KEYS))
+    .min(1)
+    .max(BONGO_KEYS.length)
+    .refine((keys) => new Set(keys).size === keys.length, '按键不能重复')
+    .default([...DEFAULT_BONGO_KEYS]),
 })
 
 /** 外部链接（仅允许打开项目 GitHub 地址） */

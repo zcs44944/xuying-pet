@@ -4,6 +4,7 @@ import {
   BONGO_REST_COOLDOWN_MS,
   BONGO_REST_INTERVAL_MS,
   isFastTyping,
+  normalizeBongoKeys,
   resolveBongoKey,
   resolveBongoMouseButton,
   shouldRemindRest,
@@ -65,18 +66,48 @@ describe('shouldRemindRest', () => {
 })
 
 describe('resolveBongoKey', () => {
-  it('只识别 W / A / S / D 四个键的 libuiohook 按键码', () => {
+  it('只识别 Q / W / E / R / A / S / D / F 八个键的 libuiohook 按键码', () => {
+    expect(resolveBongoKey(16)).toBe('q')
     expect(resolveBongoKey(17)).toBe('w')
+    expect(resolveBongoKey(18)).toBe('e')
+    expect(resolveBongoKey(19)).toBe('r')
     expect(resolveBongoKey(30)).toBe('a')
     expect(resolveBongoKey(31)).toBe('s')
     expect(resolveBongoKey(32)).toBe('d')
+    expect(resolveBongoKey(33)).toBe('f')
   })
 
   it('其它按键与缺省值一律返回 null（不识别、不点亮）', () => {
-    const others = [1, 14, 15, 28, 29, 42, 44, 45, 46, 47, 56, 57, 3667, undefined]
+    const others = [1, 14, 15, 20, 28, 29, 34, 42, 44, 45, 46, 47, 56, 57, 3667, undefined]
     for (const code of others) {
       expect(resolveBongoKey(code)).toBeNull()
     }
+  })
+})
+
+describe('normalizeBongoKeys', () => {
+  it('过滤非法项与重复项，并按 Q W E R A S D F 固定顺序排列', () => {
+    expect(normalizeBongoKeys(['d', 'q', 'd', 'x', 'w'])).toEqual(['q', 'w', 'd'])
+    expect(normalizeBongoKeys(['s', 'a'])).toEqual(['a', 's'])
+  })
+
+  it('缺失、空数组或全是非法项时回退为默认的 W A S D', () => {
+    expect(normalizeBongoKeys(undefined)).toEqual(['w', 'a', 's', 'd'])
+    expect(normalizeBongoKeys([])).toEqual(['w', 'a', 's', 'd'])
+    expect(normalizeBongoKeys(['z', '1', 9])).toEqual(['w', 'a', 's', 'd'])
+  })
+
+  it('支持选择最多全部 8 个键', () => {
+    expect(normalizeBongoKeys(['f', 'e', 'r', 'q', 's', 'd', 'a', 'w'])).toEqual([
+      'q',
+      'w',
+      'e',
+      'r',
+      'a',
+      's',
+      'd',
+      'f',
+    ])
   })
 })
 

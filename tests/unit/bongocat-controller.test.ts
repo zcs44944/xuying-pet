@@ -11,6 +11,7 @@ const ACKED_SETTINGS: BongoCatSettings = {
   mouse: true,
   sensitivity: 'normal',
   privacyAcknowledged: true,
+  keys: ['w', 'a', 's', 'd'],
 }
 
 interface FakeMonitor {

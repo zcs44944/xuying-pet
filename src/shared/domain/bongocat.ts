@@ -1,4 +1,10 @@
-import type { BongoKeyName, BongoMouseButton, BongoSensitivity } from '@shared/types/bongocat'
+import {
+  BONGO_KEYS,
+  DEFAULT_BONGO_KEYS,
+  type BongoKeyName,
+  type BongoMouseButton,
+  type BongoSensitivity,
+} from '@shared/types/bongocat'
 
 /** 各灵敏度档位的反应参数 */
 export interface BongoReactionProfile {
@@ -52,19 +58,35 @@ export function shouldRemindRest(
 
 /**
  * 需要点亮的键盘按键：libuiohook 按键码（与 uiohook-napi 的 `UiohookKey` 一致）→ 键名。
- * 只登记 W / A / S / D 四个键，其余按键码一律不识别、不传出。
+ * 只登记 Q / W / E / R / A / S / D / F 八个键，其余按键码一律不识别、不传出。
  */
 const BONGO_KEYCODES: Readonly<Record<number, BongoKeyName>> = {
+  16: 'q',
   17: 'w',
+  18: 'e',
+  19: 'r',
   30: 'a',
   31: 's',
   32: 'd',
+  33: 'f',
+}
+
+/**
+ * 规范化要显示的键帽列表：过滤非法 / 重复项，按固定顺序（Q W E R A S D F）排列；
+ * 空列表或缺失时回退到默认的 W A S D。
+ */
+export function normalizeBongoKeys(input: readonly unknown[] | undefined | null): BongoKeyName[] {
+  if (!Array.isArray(input)) {
+    return [...DEFAULT_BONGO_KEYS]
+  }
+  const picked = BONGO_KEYS.filter((key) => input.includes(key))
+  return picked.length > 0 ? [...picked] : [...DEFAULT_BONGO_KEYS]
 }
 
 /**
  * 把 libuiohook 按键码映射为键鼠场景里需要点亮的键名。
  *
- * @returns W / A / S / D 之一；其它任何按键（含修饰键、数字键等）返回 null，只计数
+ * @returns Q / W / E / R / A / S / D / F 之一；其它任何按键（含修饰键、数字键等）返回 null，只计数
  */
 export function resolveBongoKey(keycode: number | undefined): BongoKeyName | null {
   if (keycode === undefined) {

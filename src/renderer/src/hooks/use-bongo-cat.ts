@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react'
-import { BONGO_REACTION_PROFILES, isFastTyping, shouldRemindRest } from '@shared/domain/bongocat'
-import type {
-  BongoCatSettings,
-  BongoKeyName,
-  BongoMouseButton,
-  InputActivityPayload,
+import {
+  BONGO_REACTION_PROFILES,
+  isFastTyping,
+  normalizeBongoKeys,
+  shouldRemindRest,
+} from '@shared/domain/bongocat'
+import {
+  DEFAULT_BONGO_KEYS,
+  type BongoCatSettings,
+  type BongoKeyName,
+  type BongoMouseButton,
+  type InputActivityPayload,
 } from '@shared/types/bongocat'
 import type { ActionName } from '@shared/types/character'
 import { animationEngine } from '@/core/animation-engine/instance'
@@ -52,7 +58,7 @@ interface Point {
   y: number
 }
 
-/** 一次键盘敲击脉冲：按下了哪些 W / A / S / D（与真实按键一一对应）与是否快速连打 */
+/** 一次键盘敲击脉冲：按下了哪些已显示的键帽（与真实按键一一对应）与是否快速连打 */
 export interface BongoKeyPulse {
   id: number
   keys: BongoKeyName[]
@@ -71,6 +77,8 @@ export interface BongoVisualState {
   visible: boolean
   keyboard: boolean
   mouse: boolean
+  /** 当前显示在桌面上的键帽（默认 W A S D，可在设置里自定义） */
+  keys: BongoKeyName[]
   /** 是否处于快速连打状态 */
   fast: boolean
   /** 当前敲击脉冲（松开后为 null） */
@@ -92,6 +100,7 @@ const IDLE_VISUAL: BongoVisualState = {
   visible: false,
   keyboard: true,
   mouse: true,
+  keys: [...DEFAULT_BONGO_KEYS],
   fast: false,
   keyPulse: null,
   clickPulse: null,
@@ -102,9 +111,9 @@ const IDLE_VISUAL: BongoVisualState = {
 
 /**
  * BongoCat 键鼠跟随（桌宠窗口），参考 BongoCat 的「坐在键盘前」交互：
- * - 订阅主进程转发的输入活动脉冲（类型 / 次数 / 时间；键盘只带 W/A/S/D，鼠标点击只带左/右键，
- *   鼠标移动带方向符号）；
- * - 敲 W / A / S / D → 桌面小键盘上**对应的那一个键**亮起并按下，小颖跟着朝按键方向轻点一下；
+ * - 订阅主进程转发的输入活动脉冲（类型 / 次数 / 时间；键盘只带 Q/W/E/R/A/S/D/F，
+ *   鼠标点击只带左/右/中键，鼠标移动带方向符号）；
+ * - 敲下已显示的键 → 桌面独立键帽上**对应的那一个键**亮起并按下，小颖跟着朝按键方向轻点一下；
  *   快速连续输入 → 多个键同时亮起、节奏更快；
  * - 鼠标滑动 → 小鼠标道具与小颖一起朝滑动方向滑过去，停下后回正；
  *   点鼠标左键 / 右键 → **对应的那一半按键**亮起，并冒出爱心；点中键 → 中键亮起；
@@ -197,9 +206,10 @@ export function useBongoCat(): BongoVisualState {
         if (!active.keyboard) {
           return
         }
-        const keys = payload.keys ?? []
+        const displayed = normalizeBongoKeys(active.keys)
+        const keys = (payload.keys ?? []).filter((key) => displayed.includes(key))
         if (keys.length === 0) {
-          // 只有 W / A / S / D 才点亮键盘；其它按键不驱动画面
+          // 只点亮当前显示出来的键帽；未显示 / 未识别的按键不驱动画面
           return
         }
         const profile = BONGO_REACTION_PROFILES[active.sensitivity]
@@ -299,13 +309,18 @@ export function useBongoCat(): BongoVisualState {
         wheelTimer = clearTimer(wheelTimer)
       }
       if (!cancelled) {
+        const keys = normalizeBongoKeys(next.keys)
         setVisual((previous) => ({
           ...previous,
           visible: next.keyboard || next.mouse,
           keyboard: next.keyboard,
           mouse: next.mouse,
+          keys,
           fast: next.keyboard ? previous.fast : false,
-          keyPulse: next.keyboard ? previous.keyPulse : null,
+          keyPulse:
+            next.keyboard && previous.keyPulse?.keys.every((key) => keys.includes(key)) === true
+              ? previous.keyPulse
+              : null,
           clickPulse: next.mouse ? previous.clickPulse : null,
           wheelActive: next.mouse ? previous.wheelActive : false,
           mouseOffset: next.mouse ? previous.mouseOffset : ZERO_POINT,

@@ -3,6 +3,7 @@ import {
   DEFAULT_BONGO_CAT_SETTINGS,
   type BongoCatSettings,
 } from '@shared/types/bongocat'
+import { normalizeBongoKeys } from '@shared/domain/bongocat'
 import type { RandomEventState } from '@shared/domain/random-events'
 import { DEFAULT_REMINDER_SETTINGS, type ReminderSettings } from '@shared/types/reminder'
 import {
@@ -226,12 +227,13 @@ export class SettingsService {
       mouse: stored.mouse !== false,
       sensitivity,
       privacyAcknowledged: stored.privacyAcknowledged === true,
+      keys: normalizeBongoKeys(stored.keys),
     }
   }
 
   /** 保存 BongoCat 设置（越权开启的校验由调用方 / 控制器负责） */
   saveBongoCat(input: BongoCatSettings): void {
-    this.writeJson('bongocat', input, this.clock())
+    this.writeJson('bongocat', { ...input, keys: normalizeBongoKeys(input.keys) }, this.clock())
   }
 
   private readJson<T>(key: string, fallback: T): T {

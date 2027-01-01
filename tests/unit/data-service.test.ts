@@ -75,6 +75,7 @@ describe('DataService 配置导出', () => {
       mouse: true,
       sensitivity: 'high',
       privacyAcknowledged: true,
+      keys: ['q', 'w', 'e', 'r'],
     })
 
     const payload = data.buildConfigExport()
@@ -99,6 +100,7 @@ describe('DataService 配置导出', () => {
       mouse: true,
       sensitivity: 'high',
       privacyAcknowledged: true,
+      keys: ['q', 'w', 'e', 'r'],
     })
     expect(payload).not.toHaveProperty('status')
     db.close()
@@ -119,6 +121,7 @@ describe('DataService 配置导入', () => {
       mouse: false,
       sensitivity: 'low',
       privacyAcknowledged: true,
+      keys: ['w', 'a', 's', 'd'],
     })
     const payload = source.data.buildConfigExport()
     source.db.close()
@@ -145,6 +148,7 @@ describe('DataService 配置导入', () => {
       mouse: false,
       sensitivity: 'low',
       privacyAcknowledged: true,
+      keys: ['w', 'a', 's', 'd'],
     })
 
     const wardrobe = target.costumes.getWardrobe()
