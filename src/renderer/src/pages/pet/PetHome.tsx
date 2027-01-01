@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent } from 'react'
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
+import { PET_STAGE_INSET, PET_STAGE_SIZE } from '@shared/constants'
 import type { EffectName } from '@shared/types/character'
 import type { PetPosition } from '@shared/types/pet-window'
 import { eventBus } from '@/core/event-bus'
@@ -8,8 +9,10 @@ import { useMoodReaction } from '@/hooks/use-mood-reaction'
 import { usePetAnimation } from '@/hooks/use-pet-animation'
 import { usePetChat } from '@/hooks/use-pet-chat'
 import { usePetIdleBehavior } from '@/hooks/use-pet-idle-behavior'
+import { usePetPassthrough } from '@/hooks/use-pet-passthrough'
 import { usePetStatus } from '@/hooks/use-pet-status'
 import { useReminders } from '@/hooks/use-reminders'
+import { BongoDesk } from '@/modules/bongocat/BongoDesk'
 import { PetMenu } from '@/modules/pet-menu/PetMenu'
 import { useBubbleStore } from '@/stores/bubble-store'
 
@@ -18,6 +21,12 @@ const DRAG_THRESHOLD_PX = 4
 
 /** 两次点击间隔小于该值（ms）判定为双击 */
 const DOUBLE_CLICK_INTERVAL_MS = 320
+
+/** 气泡最大宽度（px）：不随桌宠缩放，保持小字号易读且不超出窗口 */
+const BUBBLE_MAX_WIDTH_PX = 200
+
+/** 鼠标点击时桌宠主体的按压反馈时长（ms） */
+const CLICK_TAP_DURATION_MS = 240
 
 /** 程序化动效名 -> CSS 类名 */
 const EFFECT_CLASS: Record<EffectName, string> = {
@@ -44,24 +53,34 @@ interface DragSession {
 }
 
 /**
- * 桌宠主界面：透明悬浮的角色 + 台词气泡 + 快捷菜单。
+ * 桌宠主界面：透明悬浮的角色 + 台词气泡 + 快捷菜单 + BongoCat 键鼠道具。
+ *
+ * 尺寸与穿透：
+ * - 窗口固定大小、不随缩放 resize；缩放由 CSS transform 在渲染层完成（以右下角为锚点），
+ *   因此拖动「桌宠大小」滑块时窗口不移动、不重排，不会抖动；
+ * - 窗口默认鼠标穿透，只有指针落在小颖轮廓（alpha 蒙版）、气泡、菜单或键鼠道具上时
+ *   才切回可点击状态，其余透明区域点击直达桌面。
+ *
  * 交互：单击随机反应、双击 / 右键打开菜单、按住拖动并记忆位置。
  */
 export function PetHome(): React.JSX.Element {
   const [position, setPosition] = useState<PetPosition | null>(null)
+  const [scale, setScale] = useState(1)
   const [isDragging, setIsDragging] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const dragRef = useRef<DragSession | null>(null)
   const lastClickAtRef = useRef(0)
+  const tapRef = useRef<HTMLDivElement>(null)
   const animation = usePetAnimation()
   const bubble = useBubbleStore()
+  const bongo = useBongoCat()
 
   usePetChat()
   usePetStatus()
-  useBongoCat()
   useReminders()
-  usePetIdleBehavior(!menuOpen && !isDragging)
+  usePetIdleBehavior(!menuOpen && !isDragging && !bongo.visible)
   useMoodReaction()
+  usePetPassthrough({ imageUrl: animation.imageUrl, holdInteractive: isDragging })
 
   useEffect(() => {
     let disposed = false
@@ -70,20 +89,69 @@ export function PetHome(): React.JSX.Element {
       .then((state) => {
         if (!disposed) {
           setPosition(state.position)
+          setScale(state.appearance.scale)
         }
       })
       .catch((error: unknown) => {
         console.error('[pet] 读取窗口状态失败', error)
       })
-    // 缩放桌宠时主进程会以右下角为锚点调整窗口位置，这里同步拖动基准
+    // 主进程重置窗口位置时同步拖动基准
     const offMoved = window.xuying.petWindow.onMoved((nextPosition) => {
       setPosition(nextPosition)
+    })
+    // 设置页拖动大小 / 不透明度滑块时实时同步缩放
+    const offAppearance = window.xuying.petWindow.onAppearance((appearance) => {
+      setScale(appearance.scale)
     })
     return () => {
       disposed = true
       offMoved()
+      offAppearance()
     }
   }, [])
+
+  // BongoCat：每次键盘敲击让主体跟着轻点一下（左右手交替方向），不再整张立绘抖动
+  const keyPulseId = bongo.keyPulse?.id ?? 0
+  const keySide = bongo.keyPulse?.side ?? 'left'
+  const keyFast = bongo.keyPulse?.fast ?? false
+  useEffect(() => {
+    const node = tapRef.current
+    if (keyPulseId === 0 || !node || typeof node.animate !== 'function') {
+      return undefined
+    }
+    const tilt = keySide === 'left' ? -1.8 : 1.8
+    const tap = node.animate(
+      [
+        { transform: 'translateY(0) rotate(0deg)' },
+        { transform: `translateY(-3px) rotate(${tilt}deg)` },
+        { transform: 'translateY(0) rotate(0deg)' },
+      ],
+      { duration: keyFast ? 110 : 150, easing: 'ease-out' },
+    )
+    return () => {
+      tap.cancel()
+    }
+  }, [keyPulseId, keySide, keyFast])
+
+  // BongoCat：鼠标点击时主体轻轻按一下
+  const clickPulse = bongo.clickPulse
+  useEffect(() => {
+    const node = tapRef.current
+    if (clickPulse === 0 || !node || typeof node.animate !== 'function') {
+      return undefined
+    }
+    const press = node.animate(
+      [
+        { transform: 'translateY(0) scale(1, 1)' },
+        { transform: 'translateY(2px) scale(1.015, 0.975)' },
+        { transform: 'translateY(0) scale(1, 1)' },
+      ],
+      { duration: CLICK_TAP_DURATION_MS, easing: 'ease-out' },
+    )
+    return () => {
+      press.cancel()
+    }
+  }, [clickPulse])
 
   const handlePointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -160,42 +228,89 @@ export function PetHome(): React.JSX.Element {
   const effectStyle =
     animation.effect === 'none' ? undefined : { animationDuration: `${animation.durationMs}ms` }
 
+  // 气泡不随桌宠缩放：位置按缩放后的视觉中心 / 头顶实时计算（相对右下角锚定的舞台）
+  const bubbleLeft = PET_STAGE_SIZE - (PET_STAGE_SIZE * scale) / 2
+  const bubbleBottom = PET_STAGE_SIZE * scale - 4
+
+  const followStyle: CSSProperties = {
+    transform: `translate(${bongo.lean.x}px, ${bongo.lean.y}px) rotate(${bongo.lean.rotate}deg)`,
+    transition: 'transform 150ms ease-out',
+  }
+
   return (
     <main
-      className="relative flex h-full w-full items-end justify-center bg-transparent"
+      className="pointer-events-none relative h-full w-full bg-transparent"
       onContextMenu={(event) => {
         event.preventDefault()
         setMenuOpen(true)
       }}
     >
-      {/* 角色：可拖动 / 可点击；气泡贴在角色头顶 */}
+      {/* 舞台：固定在窗口右下角，缩放以右下角为锚点（窗口尺寸不变） */}
       <div
-        className={`relative mb-5 h-[270px] w-[220px] cursor-grab touch-none select-none active:cursor-grabbing ${
-          isDragging ? 'pet-drag-sway' : ''
-        }`}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerEnd}
-        onPointerCancel={handlePointerEnd}
+        className="pointer-events-none absolute"
+        style={{
+          width: PET_STAGE_SIZE,
+          height: PET_STAGE_SIZE,
+          right: PET_STAGE_INSET,
+          bottom: PET_STAGE_INSET,
+        }}
       >
-        {/* 台词气泡：紧贴角色头顶 */}
+        {/* 台词气泡：不随桌宠缩放，始终贴在角色头顶 */}
         {bubble.visible && bubble.message && (
           <div
             key={bubble.bubbleId}
             role="status"
-            className="pet-bubble pointer-events-none absolute bottom-full left-1/2 z-10 mb-[-6px] w-max max-w-[228px] -translate-x-1/2 rounded-[16px] border border-line bg-white/95 px-3.5 py-2 text-center text-[13px] leading-[18px] text-ink shadow-[0_6px_16px_rgba(139,108,246,0.18)] backdrop-blur"
+            data-pet-hit="ui"
+            className="pet-bubble pointer-events-auto absolute z-20 w-max -translate-x-1/2 rounded-[16px] border border-line bg-white/95 px-3.5 py-2 text-center text-[13px] leading-[18px] break-words text-ink shadow-[0_6px_16px_rgba(139,108,246,0.18)] backdrop-blur"
+            style={{ left: bubbleLeft, bottom: bubbleBottom, maxWidth: BUBBLE_MAX_WIDTH_PX }}
           >
             {bubble.message}
           </div>
         )}
 
-        <div key={animation.token} className={`h-full w-full ${effectClass}`} style={effectStyle}>
-          <img
-            src={animation.imageUrl}
-            alt={`小颖 · ${animation.action}`}
-            className="h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(139,108,246,0.22)]"
-            draggable={false}
-          />
+        {/* 缩放层：纯 CSS transform，拖动大小滑块时平滑缩放 */}
+        <div
+          className="absolute inset-0"
+          style={{ transform: `scale(${scale})`, transformOrigin: 'bottom right' }}
+        >
+          {/* 跟随层：BongoCat 模式下随鼠标滑动方向平移 / 倾斜 */}
+          <div
+            className="bongo-follow pointer-events-auto relative h-full w-full cursor-grab touch-none select-none active:cursor-grabbing"
+            style={followStyle}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerEnd}
+            onPointerCancel={handlePointerEnd}
+          >
+            {/* 敲击层：键盘敲击 / 鼠标点击时由 Web Animations API 驱动轻点 */}
+            <div ref={tapRef} className="h-full w-full">
+              <div
+                key={animation.token}
+                className={`relative h-full w-full ${effectClass}`}
+                style={effectStyle}
+              >
+                <img
+                  data-pet-hit="contour"
+                  src={animation.imageUrl}
+                  alt={`小颖 · ${animation.action}`}
+                  className="pointer-events-auto h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(139,108,246,0.22)]"
+                  draggable={false}
+                />
+              </div>
+            </div>
+
+            {/* BongoCat 键鼠桌面道具 */}
+            {bongo.visible && (
+              <BongoDesk
+                keyboard={bongo.keyboard}
+                mouse={bongo.mouse}
+                fast={bongo.fast}
+                keyPulse={bongo.keyPulse}
+                clickPulse={bongo.clickPulse}
+                mouseOffset={bongo.mouseOffset}
+              />
+            )}
+          </div>
         </div>
       </div>
 

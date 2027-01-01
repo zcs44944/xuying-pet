@@ -47,8 +47,15 @@ export interface XuyingApi {
     setAlwaysOnTop: (value: boolean) => Promise<boolean>
     /** 把桌宠窗口重置到主屏工作区右下角，返回最终位置 */
     resetPosition: () => Promise<PetPosition>
-    /** 订阅主进程调整窗口位置（缩放时保持右下角锚定）的事件，返回取消订阅函数 */
+    /**
+     * 设置鼠标穿透：`true` 时窗口只转发 mousemove 用于轮廓悬停检测，点击落到桌面；
+     * `false` 时窗口正常接收点击（悬浮在小颖轮廓 / 气泡 / 菜单 / 键鼠道具上）。
+     */
+    setMouseThrough: (through: boolean) => void
+    /** 订阅主进程调整窗口位置（如重置到右下角）的事件，返回取消订阅函数 */
     onMoved: (listener: (position: PetPosition) => void) => () => void
+    /** 订阅外观设置变更（缩放 / 不透明度），返回取消订阅函数 */
+    onAppearance: (listener: (appearance: AppearanceSettings) => void) => () => void
   }
 
   /** 系统托盘相关能力 */

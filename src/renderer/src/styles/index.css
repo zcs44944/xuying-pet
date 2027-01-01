@@ -253,15 +253,15 @@
   transform-origin: 50% 100%;
 }
 
-/* 气泡淡入 */
+/* 气泡淡入（水平居中由外层 translate 完成，这里只做纵向与缩放） */
 @keyframes bubble-in {
   from {
     opacity: 0;
-    transform: translate(-50%, -6px) scale(0.96);
+    transform: translateY(-6px) scale(0.96);
   }
   to {
     opacity: 1;
-    transform: translate(-50%, 0) scale(1);
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -284,6 +284,117 @@
   transform: translateX(-50%) rotate(45deg);
 }
 
+/* ---------- BongoCat 键鼠桌面道具 ---------- */
+
+/* 道具出现时的弹入 */
+@keyframes bongo-desk-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.bongo-desk {
+  animation: bongo-desk-in 0.26s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  transform-origin: 50% 100%;
+}
+
+/* 键帽按下：下沉 + 屏幕混合高亮 */
+@keyframes bongo-key-down {
+  0% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(2.4px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.bongo-key {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    fill 0.1s ease-out,
+    stroke 0.1s ease-out;
+}
+
+.bongo-key-down {
+  animation: bongo-key-down 0.16s ease-out both;
+  filter: drop-shadow(0 0 3px rgba(167, 139, 250, 0.85));
+}
+
+/* 敲击线：每次敲击闪一下 */
+@keyframes bongo-press-marks {
+  0% {
+    opacity: 0;
+    transform: translate(3px, 3px) scale(0.7);
+  }
+  45% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-2px, -2px) scale(1.1);
+  }
+}
+
+.bongo-press-marks {
+  animation: bongo-press-marks 0.26s ease-out both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* 鼠标左键按下 */
+@keyframes bongo-mouse-button {
+  0% {
+    transform: translateY(0);
+    fill: #f1ebff;
+  }
+  40% {
+    transform: translateY(1.6px);
+    fill: #c3aeff;
+  }
+  100% {
+    transform: translateY(0);
+    fill: #f1ebff;
+  }
+}
+
+.bongo-mouse-button {
+  animation: bongo-mouse-button 0.22s ease-out both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* 点击时冒出的爱心 */
+@keyframes bongo-click-heart {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.6);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px) scale(1);
+  }
+}
+
+.bongo-click-heart {
+  animation: bongo-click-heart 0.62s ease-out both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pet-effect-breathe,
   .pet-effect-bounce,
@@ -296,7 +407,12 @@
   .pet-effect-lean,
   .pet-effect-stretch,
   .pet-drag-sway,
-  .pet-bubble {
+  .pet-bubble,
+  .bongo-desk,
+  .bongo-key-down,
+  .bongo-press-marks,
+  .bongo-mouse-button,
+  .bongo-click-heart {
     animation: none;
   }
 }

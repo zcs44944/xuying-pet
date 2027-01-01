@@ -14,8 +14,12 @@ export const IPC_CHANNELS = {
   petWindowCommitPosition: 'pet-window:commit-position',
   /** 设置窗口是否置顶 */
   petWindowSetAlwaysOnTop: 'pet-window:set-always-on-top',
-  /** 主进程 -> 渲染进程：窗口位置被主进程调整（缩放 / 不透明度变化） */
+  /** 设置鼠标是否穿透窗口（true 时仅透传 mousemove 用于轮廓悬停检测） */
+  petWindowSetMouseThrough: 'pet-window:set-mouse-through',
+  /** 主进程 -> 渲染进程：窗口位置被主进程调整（如重置到右下角） */
   petWindowMoved: 'pet-window:moved',
+  /** 主进程 -> 渲染进程：外观设置变更（缩放由渲染层 CSS 实时应用，不改变窗口尺寸） */
+  petWindowAppearance: 'pet-window:appearance',
 
   /** 切换托盘图标状态（正常 / 睡觉 / 开心 / 生气 / 委屈 / 后台隐藏） */
   traySetState: 'tray:set-state',

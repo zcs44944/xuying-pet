@@ -6,6 +6,15 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **桌宠缩放 / 轮廓穿透 / BongoCat 键鼠跟随重做（M16.6）**
+  - **修复拖动「桌宠大小」滑块时桌宠与窗口抖动、设置窗口被一起缩放**：移除 `webContents.setZoomFactor`（Chromium 的页面缩放按同源共享，开发模式设置窗与桌宠窗同源，会被一起缩放）与逐帧窗口 `setBounds` resize；桌宠窗口改为固定尺寸，缩放完全在渲染层用 CSS `transform: scale()` 以右下角为锚点完成（新增 `pet-window:appearance` 推送，`pet-window:get-state` 返回 `appearance`，不透明度继续用 `setOpacity`）；缩放时窗口位置不再变化，气泡不随缩放、始终贴在头顶；
+  - **修复桌宠上方 / 四周透明区域吞点击**：新增轮廓级点击穿透——`scripts/gen_hitmasks.py` 为 47 张立绘离线生成 40×40 轮廓蒙版 `hitmasks.json`（接入 `slice-poses.py` 管线），新增 `pet-window:set-mouse-through`；渲染层按 `data-pet-hit` 与 alpha 蒙版判断指针是否在小颖轮廓 / 气泡 / 菜单 / 键鼠道具上，其余区域用 `setIgnoreMouseEvents(true, { forward: true })` 穿透到桌面，指针移出窗口自动恢复穿透；
+  - **BongoCat 模式不再整张立绘抖动**：新增 `BongoDesk` 键鼠桌面道具（30 键马卡龙键盘 + 小鼠标，随桌宠一起缩放），键盘敲击时左右手交替按下对应半区键帽（快速连打一次多键并出现敲击线），鼠标滑动时小鼠标与小颖一起朝滑动方向平移 / 倾斜，鼠标点击时左键按下并冒出爱心，小颖跟随轻敲 / 按压（Web Animations API）；关闭开关或停止输入后收起道具与姿态；
+  - 输入脉冲新增鼠标移动的粗粒度方向 `dirX / dirY`（±1，仅符号，取聚合窗口内最近一次非零位移），`InputMonitor` 只在内存里比较相邻位置求方向，不保存、不传递坐标或轨迹；隐私说明、README 与架构文档同步更新；
+  - 修复「重置窗口位置」后渲染层拖动基准不同步（`resetPetWindowPosition` 统一广播 `pet-window:moved`）。
+
 ### Changed
 
 - **桌宠生动化 & 素材补全（M17）**

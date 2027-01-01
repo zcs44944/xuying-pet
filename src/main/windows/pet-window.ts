@@ -16,6 +16,9 @@ const DEFAULT_MARGIN_PX = 24
 
 let petWindow: BrowserWindow | null = null
 
+/** 当前鼠标是否穿透窗口（true 表示只有转发 mousemove，不接收点击） */
+let mouseThrough = true
+
 /** 获取当前存活的桌宠窗口（可能为 null） */
 export function getPetWindow(): BrowserWindow | null {
   return petWindow && !petWindow.isDestroyed() ? petWindow : null
@@ -116,9 +119,13 @@ export function createPetWindow(): BrowserWindow {
 
   petWindow = win
   win.setAlwaysOnTop(alwaysOnTop, 'floating')
+  // 初始为穿透状态：渲染层检测到指针悬停在轮廓 / 气泡 / 菜单上时再切回可点击
+  mouseThrough = true
+  win.setIgnoreMouseEvents(true, { forward: true })
 
   win.on('closed', () => {
     petWindow = null
+    mouseThrough = true
   })
 
   // 外部链接只允许用系统浏览器打开
@@ -202,38 +209,42 @@ export function showPetWindow(): void {
 
 /** 隐藏桌宠窗口（不销毁，托盘可再次唤出） */
 export function hidePetWindow(): void {
+  setPetMouseThrough(true)
   getPetWindow()?.hide()
 }
 
 /**
- * 应用外观设置：按缩放比例调整窗口尺寸与页面缩放、设置窗口不透明度。
- * 调整大小时保持窗口右下角位置不变，并裁剪回工作区。
+ * 设置鼠标是否穿透桌宠窗口。
+ * 穿透时保留 `forward: true`：桌面照常收到点击，同时渲染层仍能收到 mousemove
+ * 用于判断指针是否移动到小颖的轮廓 / 气泡上，再切回可点击。
+ */
+export function setPetMouseThrough(through: boolean): void {
+  const win = getPetWindow()
+  if (!win) {
+    return
+  }
+  mouseThrough = through
+  win.setIgnoreMouseEvents(through, { forward: true })
+}
+
+/** 当前桌宠窗口是否处于鼠标穿透状态 */
+export function isPetMouseThrough(): boolean {
+  return mouseThrough
+}
+
+/**
+ * 应用外观设置：不透明度直接作用于窗口；缩放通过 IPC 推给渲染层用 CSS transform 完成。
+ *
+ * 注意：这里刻意不改变窗口尺寸、位置，也不调用 `webContents.setZoomFactor`
+ * （Chromium 的页面缩放按同源共享，会把设置窗口一起缩放；窗口逐帧 resize 也会抖动）。
  */
 export function applyPetAppearance(appearance: AppearanceSettings): void {
   const win = getPetWindow()
   if (!win || win.isDestroyed()) {
     return
   }
-  const targetWidth = Math.round(DEFAULT_PET_WINDOW.width * appearance.scale)
-  const targetHeight = Math.round(DEFAULT_PET_WINDOW.height * appearance.scale)
-  const position = win.getPosition()
-  const size = win.getSize()
-  const x = position[0] ?? 0
-  const y = position[1] ?? 0
-  const width = size[0] ?? DEFAULT_PET_WINDOW.width
-  const height = size[1] ?? DEFAULT_PET_WINDOW.height
-  const next = clampToWorkArea(
-    x + width - targetWidth,
-    y + height - targetHeight,
-    targetWidth,
-    targetHeight,
-  )
-  win.setBounds({ x: next.x, y: next.y, width: targetWidth, height: targetHeight })
-  win.webContents.setZoomFactor(appearance.scale)
   win.setOpacity(appearance.opacity)
-  patchPetWindowState({ x: next.x, y: next.y })
-  // 缩放以右下角为锚点，位置会变：通知渲染进程刷新拖动基准
-  sendToPetWindow(IPC_CHANNELS.petWindowMoved, { x: next.x, y: next.y })
+  sendToPetWindow(IPC_CHANNELS.petWindowAppearance, appearance)
 }
 
 /** 把桌宠窗口重置到主屏工作区右下角（保持当前尺寸） */
@@ -252,6 +263,8 @@ export function resetPetWindowPosition(): PetPosition {
   }
   win.setPosition(position.x, position.y)
   patchPetWindowState(position)
+  // 通知渲染进程同步拖动基准坐标
+  sendToPetWindow(IPC_CHANNELS.petWindowMoved, position)
   return position
 }
 

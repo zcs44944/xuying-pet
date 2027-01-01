@@ -180,35 +180,33 @@ export function AppearanceSection({
       <SectionHeader
         icon="🪟"
         title="桌宠外观"
-        description="拖动滑块时桌宠窗口会立刻跟着缩放 / 变透明，松手后自动记住；桌宠置顶可在托盘右键菜单里切换。"
+        description="拖动滑块时小颖会立刻变大变小 / 变透明，松手后自动记住；小颖的轮廓和气泡之外都点击穿透到桌面，置顶可在托盘右键菜单切换。"
       />
       <Card title="显示">
         <FieldRow label="桌宠大小" hint={`当前缩放 ${Math.round(scale * 100)}% · 拖动即生效`}>
-          <input
-            type="range"
-            aria-label="桌宠大小"
+          <Slider
+            label="桌宠大小"
             min={APPEARANCE_LIMITS.minScale}
             max={APPEARANCE_LIMITS.maxScale}
             step={0.05}
             value={scale}
-            onChange={(event) => {
-              handleChange({ scale: Number(event.target.value) })
+            formatValue={(value) => `${Math.round(value * 100)}%`}
+            onChange={(value) => {
+              handleChange({ scale: value })
             }}
-            className="w-[210px] accent-primary"
           />
         </FieldRow>
         <FieldRow label="不透明度" hint={`当前 ${Math.round(opacity * 100)}% · 拖动即生效`}>
-          <input
-            type="range"
-            aria-label="不透明度"
+          <Slider
+            label="不透明度"
             min={APPEARANCE_LIMITS.minOpacity}
             max={APPEARANCE_LIMITS.maxOpacity}
             step={0.05}
             value={opacity}
-            onChange={(event) => {
-              handleChange({ opacity: Number(event.target.value) })
+            formatValue={(value) => `${Math.round(value * 100)}%`}
+            onChange={(value) => {
+              handleChange({ opacity: value })
             }}
-            className="w-[210px] accent-primary"
           />
         </FieldRow>
       </Card>
@@ -739,7 +737,7 @@ export function BongoCatSection(): React.JSX.Element {
       <SectionHeader
         icon="⌨️"
         title="BongoCat"
-        description="开启后，小颖会跟着你的键盘敲击和鼠标操作做出反应；所有监听默认关闭。"
+        description="开启后，小颖会坐到小键盘前：你敲键盘她跟着按键，你滑动鼠标她也跟着滑过去；所有监听默认关闭。"
       />
 
       <Card title="隐私说明（必读）">
@@ -747,7 +745,10 @@ export function BongoCatSection(): React.JSX.Element {
           <li>
             只感知「有没有输入」：主进程只统计事件类型与次数，不读取按键字符，也不保存按键历史。
           </li>
-          <li>不记录鼠标坐标与轨迹，不保存任何输入内容。</li>
+          <li>
+            不记录鼠标坐标与轨迹：鼠标移动只在内存里比较前后位置得出一个方向（左 / 右 / 上 / 下），
+            用来让小颖跟着滑动，坐标比较完立即丢弃。
+          </li>
           <li>所有判断都在本机内存里完成，不会上传任何数据、不需要联网。</li>
           <li>
             键盘与鼠标监听默认关闭；开启后随时可以按全局快捷键 {BONGO_HOTKEY_LABEL} 立即关闭。
@@ -825,7 +826,10 @@ export function BongoCatSection(): React.JSX.Element {
               </div>
             )}
 
-            <FieldRow label="键盘跟随" hint="敲键盘时跟着轻轻敲击，快速连打会更起劲">
+            <FieldRow
+              label="键盘跟随"
+              hint="敲键盘时桌面键盘的按键跟着按下，小颖左右手交替敲击；快速连打会一次多按几个键"
+            >
               <ToggleSwitch
                 checked={settings.keyboard}
                 label="键盘跟随"
@@ -837,7 +841,10 @@ export function BongoCatSection(): React.JSX.Element {
                 }}
               />
             </FieldRow>
-            <FieldRow label="鼠标跟随" hint="移动鼠标时轻轻摆动，点击鼠标时弹一下">
+            <FieldRow
+              label="鼠标跟随"
+              hint="滑动鼠标时小鼠标和小颖一起跟着滑过去，点击时按下左键并冒出爱心"
+            >
               <ToggleSwitch
                 checked={settings.mouse}
                 label="鼠标跟随"

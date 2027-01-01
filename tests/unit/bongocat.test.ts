@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  BONGO_KEY_COLS,
+  BONGO_KEY_COUNT,
   BONGO_REACTION_PROFILES,
   BONGO_REST_COOLDOWN_MS,
   BONGO_REST_INTERVAL_MS,
   isFastTyping,
+  pickBongoKeys,
   shouldRemindRest,
 } from '@shared/domain/bongocat'
 
@@ -59,5 +62,35 @@ describe('shouldRemindRest', () => {
     expect(shouldRemindRest(restartedAt, lastRemindAt + BONGO_REST_COOLDOWN_MS, lastRemindAt)).toBe(
       true,
     )
+  })
+})
+
+describe('pickBongoKeys', () => {
+  it('同一个 seed 总是得到同一组键，且不重复、不越界', () => {
+    const first = pickBongoKeys(7, 2, 'left')
+    expect(pickBongoKeys(7, 2, 'left')).toEqual(first)
+    expect(first).toHaveLength(2)
+    expect(new Set(first).size).toBe(2)
+    for (const key of first) {
+      expect(key).toBeGreaterThanOrEqual(0)
+      expect(key).toBeLessThan(BONGO_KEY_COUNT)
+    }
+  })
+
+  it('左手区只落在左 5 列、右手区只落在右 5 列', () => {
+    const left = pickBongoKeys(42, 15, 'left')
+    const right = pickBongoKeys(42, 15, 'right')
+    expect(left).toHaveLength(15)
+    expect(right).toHaveLength(15)
+    expect(left.every((key) => key % BONGO_KEY_COLS < BONGO_KEY_COLS / 2)).toBe(true)
+    expect(right.every((key) => key % BONGO_KEY_COLS >= BONGO_KEY_COLS / 2)).toBe(true)
+  })
+
+  it('不同脉冲序号会按不同组合按键，数量超出可选范围时自动收敛', () => {
+    const first = pickBongoKeys(1, 1, 'right')
+    const second = pickBongoKeys(2, 1, 'right')
+    expect(first).not.toEqual(second)
+    expect(pickBongoKeys(3, 99, 'left')).toHaveLength(15)
+    expect(pickBongoKeys(3, 0, 'left')).toHaveLength(1)
   })
 })

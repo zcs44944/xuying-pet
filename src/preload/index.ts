@@ -49,6 +49,9 @@ const api: XuyingApi = {
       ipcRenderer.invoke(IPC_CHANNELS.petWindowSetAlwaysOnTop, value) as Promise<boolean>,
     resetPosition: () =>
       ipcRenderer.invoke(IPC_CHANNELS.petWindowResetPosition) as Promise<PetPosition>,
+    setMouseThrough: (through) => {
+      ipcRenderer.send(IPC_CHANNELS.petWindowSetMouseThrough, through)
+    },
     onMoved: (listener) => {
       const handler = (_event: IpcRendererEvent, position: PetPosition): void => {
         listener(position)
@@ -56,6 +59,15 @@ const api: XuyingApi = {
       ipcRenderer.on(IPC_CHANNELS.petWindowMoved, handler)
       return () => {
         ipcRenderer.off(IPC_CHANNELS.petWindowMoved, handler)
+      }
+    },
+    onAppearance: (listener) => {
+      const handler = (_event: IpcRendererEvent, appearance: AppearanceSettings): void => {
+        listener(appearance)
+      }
+      ipcRenderer.on(IPC_CHANNELS.petWindowAppearance, handler)
+      return () => {
+        ipcRenderer.off(IPC_CHANNELS.petWindowAppearance, handler)
       }
     },
   },

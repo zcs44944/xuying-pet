@@ -51,9 +51,13 @@ export const INPUT_ACTIVITY_TYPES = ['keyboard', 'mouse-click', 'mouse-move'] as
 
 export type InputActivityType = (typeof INPUT_ACTIVITY_TYPES)[number]
 
+/** 鼠标移动的粗粒度方向（-1 / 0 / 1，仅符号，不包含坐标） */
+export type InputDirection = -1 | 0 | 1
+
 /**
  * 主进程 -> 渲染进程的输入活动脉冲。
- * 隐私约定：只包含类型、聚合次数与时间戳，绝不包含按键码、字符、坐标或历史。
+ * 隐私约定：只包含类型、聚合次数与时间戳；鼠标移动额外附带一个粗粒度方向符号
+ * （用于让小颖跟着鼠标滑动），绝不包含按键码、字符、坐标或历史。
  */
 export interface InputActivityPayload {
   type: InputActivityType
@@ -61,4 +65,8 @@ export interface InputActivityPayload {
   count: number
   /** 事件时间（Unix 毫秒） */
   at: number
+  /** 鼠标移动的水平方向（-1 左 / 1 右；其它类型缺省） */
+  dirX?: InputDirection
+  /** 鼠标移动的垂直方向（-1 上 / 1 下；其它类型缺省） */
+  dirY?: InputDirection
 }

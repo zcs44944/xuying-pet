@@ -141,6 +141,7 @@ export function Slider({
   step,
   label,
   onChange,
+  formatValue,
 }: {
   value: number
   min: number
@@ -148,6 +149,8 @@ export function Slider({
   step: number
   label: string
   onChange: (next: number) => void
+  /** 右侧数值文案；缺省按区间百分比显示 */
+  formatValue?: (value: number) => string
 }): React.JSX.Element {
   const percent = max > min ? Math.round(((value - min) / (max - min)) * 100) : 0
   return (
@@ -167,8 +170,8 @@ export function Slider({
           background: `linear-gradient(to right, var(--color-primary) ${percent}%, var(--color-line) ${percent}%)`,
         }}
       />
-      <span className="w-[46px] text-right text-[13px] font-medium text-primary tabular-nums">
-        {Math.round(percent)}%
+      <span className="w-[52px] text-right text-[13px] font-medium text-primary tabular-nums">
+        {formatValue ? formatValue(value) : `${Math.round(percent)}%`}
       </span>
     </div>
   )

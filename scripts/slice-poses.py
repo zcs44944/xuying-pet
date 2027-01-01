@@ -364,6 +364,10 @@ def main() -> None:
     write_pose_files(source_dir)
     write_manifest()
     write_preview()
+    # 同步刷新轮廓点击蒙版（hitmasks.json），供桌宠窗口做穿透判定
+    from gen_hitmasks import write_hitmasks
+
+    write_hitmasks()
     print(f"完成 -> {ASSET_DIR}")
 
 

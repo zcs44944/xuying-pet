@@ -61,6 +61,9 @@ export const commitPetPositionSchema = z.object({
 /** 置顶开关 */
 export const alwaysOnTopSchema = z.boolean()
 
+/** 桌宠窗口鼠标穿透开关 */
+export const petMouseThroughSchema = z.boolean()
+
 /** 持久化到磁盘的窗口状态文件 */
 export const petWindowStateFileSchema = z.object({
   x: z.number().nullable().default(null),

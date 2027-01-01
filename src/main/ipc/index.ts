@@ -20,6 +20,7 @@ import {
   externalUrlSchema,
   feedRequestSchema,
   movePetWindowSchema,
+  petMouseThroughSchema,
   birthdayRecordsSchema,
   bongoCatSettingsSchema,
   customRemindersSchema,
@@ -68,6 +69,7 @@ import {
   resetPetWindowPosition,
   sendToPetWindow,
   setPetAlwaysOnTop,
+  setPetMouseThrough,
 } from '../windows/pet-window'
 import { closeSettingsWindow, showSettingsWindow } from '../windows/settings-window'
 import { closeWardrobeWindow, showWardrobeWindow } from '../windows/wardrobe-window'
@@ -132,7 +134,16 @@ export function registerIpcHandlers(): void {
       position: { x: bounds?.[0] ?? 0, y: bounds?.[1] ?? 0 },
       alwaysOnTop: readPetWindowState().alwaysOnTop,
       visible: win?.isVisible() ?? false,
+      appearance: getSettingsService().getAppearance(),
     }
+  })
+
+  ipcMain.on(IPC_CHANNELS.petWindowSetMouseThrough, (_event, payload: unknown) => {
+    const parsed = petMouseThroughSchema.safeParse(payload)
+    if (!parsed.success) {
+      return
+    }
+    setPetMouseThrough(parsed.data)
   })
 
   ipcMain.on(IPC_CHANNELS.petWindowMove, (_event, payload: unknown) => {

@@ -25,6 +25,8 @@
 
 待机时由 `use-pet-idle-behavior` 每 16~38 秒随机做一个小动作（坐 / 探头 / 伸懒腰 / 招手 / 开心 / 惊讶），心情变化时由 `use-mood-reaction` 做委屈 / 生气 / 开心反馈，避免「像贴纸」。
 
+此外，`scripts/gen_hitmasks.py`（已接入 `slice-poses.py` 末尾自动执行）会为 `actions/` 与 `costumes/` 下每张立绘生成 40 × 40 的轮廓点击蒙版并写入 `hitmasks.json`（`{ grid, masks: { 相对路径: hex 位图 } }`），供桌宠窗口判断指针是否落在角色轮廓上、实现轮廓外点击穿透；新增或替换立绘后务必重新生成。
+
 **还缺什么、需要生成什么**：见 [ART_GENERATION_PROMPTS.md](./ART_GENERATION_PROMPTS.md)（含生成规格与可复制提示词）。
 
 ## 2. 动作资源规范

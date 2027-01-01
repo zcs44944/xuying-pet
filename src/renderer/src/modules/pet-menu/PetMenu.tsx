@@ -100,7 +100,11 @@ export function PetMenu({ onClose }: PetMenuProps): React.JSX.Element {
   )
 
   return (
-    <div className="absolute inset-0 z-20" onPointerDown={onClose}>
+    <div
+      className="pointer-events-auto absolute inset-0 z-30"
+      data-pet-hit="ui"
+      onPointerDown={onClose}
+    >
       <div
         className="absolute top-[72px] right-3 w-[150px] rounded-[18px] border border-line bg-white/95 p-1.5 shadow-[0_8px_24px_rgba(139,108,246,0.22)] backdrop-blur"
         onPointerDown={(event) => {

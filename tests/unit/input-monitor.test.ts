@@ -4,6 +4,7 @@ import {
   INPUT_THROTTLE_MS,
   InputMonitor,
   type InputHookBackend,
+  type MouseMoveDelta,
 } from '../../src/main/services/input-monitor'
 
 interface FakeBackend extends InputHookBackend {
@@ -11,13 +12,13 @@ interface FakeBackend extends InputHookBackend {
   stopped: number
   emitKey(): void
   emitMouseDown(): void
-  emitMouseMove(): void
+  emitMouseMove(delta?: MouseMoveDelta): void
 }
 
 function createFakeBackend(options: { failOnStart?: boolean } = {}): FakeBackend {
   let onKeyDown: () => void = () => undefined
   let onMouseDown: () => void = () => undefined
-  let onMouseMove: () => void = () => undefined
+  let onMouseMove: (delta?: MouseMoveDelta) => void = () => undefined
   const backend: FakeBackend = {
     started: 0,
     stopped: 0,
@@ -45,8 +46,8 @@ function createFakeBackend(options: { failOnStart?: boolean } = {}): FakeBackend
     emitMouseDown: () => {
       onMouseDown()
     },
-    emitMouseMove: () => {
-      onMouseMove()
+    emitMouseMove: (delta) => {
+      onMouseMove(delta)
     },
   }
   return backend
@@ -137,6 +138,27 @@ describe('InputMonitor', () => {
     expect(clicks).toHaveLength(2)
     expect(clicks[0]?.count).toBe(1)
     expect(clicks[1]?.count).toBe(2)
+  })
+
+  it('鼠标移动脉冲只带粗粒度方向符号，不携带坐标或轨迹', () => {
+    const { monitor, emitted, backend, setNow } = createHarness()
+    monitor.start()
+
+    backend.emitMouseMove({ dx: 12, dy: -3 })
+    expect(emitted[0]).toEqual({ type: 'mouse-move', count: 1, at: 1000, dirX: 1, dirY: -1 })
+
+    setNow(1050)
+    backend.emitMouseMove({ dx: -2, dy: 0 })
+    setNow(1000 + INPUT_THROTTLE_MS['mouse-move'])
+    backend.emitMouseMove({ dx: 0, dy: 4 })
+    // 方向取聚合窗口内最近一次非零位移，竖直方向沿用窗口内上一次的符号
+    expect(emitted[1]).toEqual({ type: 'mouse-move', count: 2, at: 1150, dirX: -1, dirY: 1 })
+
+    const allowedKeys = ['at', 'count', 'dirX', 'dirY', 'type']
+    for (const payload of emitted) {
+      expect(Object.keys(payload).every((key) => allowedKeys.includes(key))).toBe(true)
+      expect(JSON.stringify(payload)).not.toContain('keycode')
+    }
   })
 
   it('停止后不再转发事件，重新启动不会重复注册回调', () => {

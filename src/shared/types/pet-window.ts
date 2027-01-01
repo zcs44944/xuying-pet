@@ -1,3 +1,5 @@
+import type { AppearanceSettings } from './settings'
+
 /** 屏幕坐标（窗口左上角） */
 export interface PetPosition {
   x: number
@@ -12,4 +14,6 @@ export interface PetWindowState {
   alwaysOnTop: boolean
   /** 是否可见 */
   visible: boolean
+  /** 当前外观设置（缩放由渲染层 CSS 应用，不改变窗口尺寸） */
+  appearance: AppearanceSettings
 }
