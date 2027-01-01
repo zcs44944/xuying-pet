@@ -26,7 +26,7 @@ async function createService(now = SPRING_TIME): Promise<{
 }
 
 describe('服装迁移数据', () => {
-  it('迁移 v2 写入 4 套默认服装', async () => {
+  it('迁移 v2 + v5 写入 18 套默认服装', async () => {
     const { db } = await createService()
     const costumes = new PetCostumesRepository(db).list()
     expect(costumes.map((costume) => costume.id)).toEqual([
@@ -36,6 +36,18 @@ describe('服装迁移数据', () => {
       'yellow',
       'sporty',
       'tennis',
+      'sailor',
+      'whale',
+      'camisole',
+      'party',
+      'bunny',
+      'pajama',
+      'hoodie',
+      'winter',
+      'yukata',
+      'sunflower',
+      'catgirl',
+      'cheer',
     ])
     expect(costumes.every((costume) => costume.unlocked)).toBe(true)
     expect(costumes.every((costume) => !costume.favorite)).toBe(true)

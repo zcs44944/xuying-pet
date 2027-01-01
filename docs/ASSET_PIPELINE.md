@@ -188,3 +188,13 @@ my-character.petpack
 - 默认角色「小颖」素材为项目作者提供，版权归作者，使用边界见 [ASSETS_LICENSE.md](./ASSETS_LICENSE.md)。
 - 第三方角色包由制作者自负版权责任；仓库只提供规范与校验，不分发未授权素材。
 - README 的演示 GIF 使用本仓库默认角色素材录制。
+
+## 服装总表与喂食道具
+
+- `scripts/slice-costumes.py`：从素材目录的服装总表（5 列 × 4 行白底贴纸图）切出服装立绘到
+  `costumes/<id>/001.png`。相邻格子的越界碎块（头发 / 鞋子 / 道具边角）按总表坐标记录在
+  `ERASE_RECTS` 里逐格擦除；新格子接入时在 `SHEET_CELLS` 加映射、在 `slice-poses.py` 的
+  `COSTUME_META` 补名称 / 分类 / 季节 / 排序，并加一条数据库迁移。
+- `scripts/slice-food.py`：从 `.tmp/food-sheet.png`（4 列 × 2 行）与 `.tmp/drink-sheet.png`
+  （3 列 × 2 行）两张生成贴纸总表切出 8 种食物 + 6 种饮品到 `items/<food|drink>/<id>.png`
+  （160 画布、居中），顺序数组按列优先排列；喂食时由 `use-feed-item` 在小颖手边展示。

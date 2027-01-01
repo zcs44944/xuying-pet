@@ -27,6 +27,12 @@ export async function feedPet(itemId: FeedItemId): Promise<FeedOutcome | null> {
       priority: 6,
       restart: true,
     })
+    // 被拒绝也亮出道具：小颖看着食物摆摆手
+    eventBus.emit('feed:item', {
+      itemId: item.id,
+      kind: item.type,
+      accepted: false,
+    })
     say('feed:full')
     return outcome
   }
@@ -37,6 +43,12 @@ export async function feedPet(itemId: FeedItemId): Promise<FeedOutcome | null> {
     priority: 6,
     durationMs: FEED_ACTION_DURATION_MS,
     restart: true,
+  })
+  // 在小颖手边亮出这次喂的食物 / 饮品
+  eventBus.emit('feed:item', {
+    itemId: item.id,
+    kind: item.type,
+    accepted: true,
   })
 
   // 上报给随机事件服务：若命中当天的小愿望，会获得心情奖励并返回反馈气泡

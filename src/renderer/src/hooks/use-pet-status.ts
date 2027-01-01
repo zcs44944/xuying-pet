@@ -13,6 +13,9 @@ const STATUS_REFRESH_INTERVAL_MS = 60_000
  * - 每分钟刷新一次数值（主进程按时间结算衰减）；
  * - 单击桌宠时上报一次互动（恢复少量心情，主进程带冷却）。
  */
+/** 幕布从放下到拉开的总时长（毫秒）：换装立绘在这段时间内于幕后完成切换 */
+const COSTUME_CURTAIN_MS = 360
+
 export function usePetStatus(): void {
   useEffect(() => {
     let disposed = false
@@ -44,15 +47,20 @@ export function usePetStatus(): void {
       })
     })
 
-    // 换装间窗口换装后，主进程会广播到桌宠窗口：立即切换立绘并同步状态
+    // 换装间窗口换装后，主进程会广播到桌宠窗口：先放下小幕布，幕布合上后再切立绘
     const offCostumeChanged = window.xuying.wardrobe.onCostumeChanged(({ costumeId }) => {
-      eventBus.emit('costume:changed', { costumeId })
-      void refresh().catch((error: unknown) => {
-        console.error('[pet] 同步服装后刷新状态失败', error)
-      })
-      void window.xuying.randomEvent.reportActivity({ kind: 'costume' }).catch((error: unknown) => {
-        console.error('[pet] 上报换装行为失败', error)
-      })
+      eventBus.emit('costume:changing', { costumeId })
+      window.setTimeout(() => {
+        eventBus.emit('costume:changed', { costumeId })
+        void refresh().catch((error: unknown) => {
+          console.error('[pet] 同步服装后刷新状态失败', error)
+        })
+        void window.xuying.randomEvent
+          .reportActivity({ kind: 'costume' })
+          .catch((error: unknown) => {
+            console.error('[pet] 上报换装行为失败', error)
+          })
+      }, COSTUME_CURTAIN_MS)
     })
 
     // 配置中心修改桌宠名称 / 主人称呼后，主进程会广播到桌宠窗口：刷新资料

@@ -5,6 +5,7 @@ import type { BongoKeyName } from '@shared/types/bongocat'
 import type { EffectName } from '@shared/types/character'
 import { eventBus } from '@/core/event-bus'
 import { useBongoCat } from '@/hooks/use-bongo-cat'
+import { useFeedItem } from '@/hooks/use-feed-item'
 import { useMoodReaction } from '@/hooks/use-mood-reaction'
 import { usePetAnimation } from '@/hooks/use-pet-animation'
 import { usePetChat } from '@/hooks/use-pet-chat'
@@ -76,6 +77,12 @@ interface DragSession {
 export function PetHome(): React.JSX.Element {
   const [scale, setScale] = useState(1)
   const [isDragging, setIsDragging] = useState(false)
+  // 按住不松手：小颖被「拎起来」，做悬挂摆荡
+  const [isHeld, setIsHeld] = useState(false)
+  // 换装幕布：closing = 正在放下（立绘尚未切换），opening = 幕后换装完成、正在拉开
+  const [curtainPhase, setCurtainPhase] = useState<'closing' | 'opening' | null>(null)
+  // 单击冒出的小爱心（自动消失）
+  const [hearts, setHearts] = useState<{ id: number; x: number; y: number }[]>([])
   // 快捷菜单的打开位置（右键 / 双击在小颖身体上的落点，窗口坐标）；null 表示菜单关闭
   const [menuAnchor, setMenuAnchor] = useState<{ x: number; y: number } | null>(null)
   const menuOpen = menuAnchor !== null
@@ -85,6 +92,7 @@ export function PetHome(): React.JSX.Element {
   const animation = usePetAnimation()
   const bubble = useBubbleStore()
   const bongo = useBongoCat()
+  const feedItem = useFeedItem()
 
   usePetChat()
   usePetStatus()
@@ -112,6 +120,43 @@ export function PetHome(): React.JSX.Element {
     return () => {
       disposed = true
       offAppearance()
+    }
+  }, [])
+
+  // 换装幕布：先放下幕布（此时立绘还没换），幕布合上后幕后换装，再拉开 + 撒星星
+  useEffect(() => {
+    let disposed = false
+    let openTimer: ReturnType<typeof setTimeout> | null = null
+    const offChanging = eventBus.on('costume:changing', () => {
+      if (disposed || openTimer !== null) {
+        return
+      }
+      setCurtainPhase('closing')
+      openTimer = setTimeout(() => {
+        openTimer = null
+        if (!disposed) {
+          setCurtainPhase('opening')
+        }
+      }, 360)
+    })
+    const offChanged = eventBus.on('costume:changed', () => {
+      if (disposed) {
+        return
+      }
+      setCurtainPhase('opening')
+      window.setTimeout(() => {
+        if (!disposed) {
+          setCurtainPhase(null)
+        }
+      }, 900)
+    })
+    return () => {
+      disposed = true
+      if (openTimer !== null) {
+        clearTimeout(openTimer)
+      }
+      offChanging()
+      offChanged()
     }
   }, [])
 
@@ -160,6 +205,15 @@ export function PetHome(): React.JSX.Element {
     }
   }, [clickPulseId])
 
+  /** 在点击位置冒出三颗小爱心，短暂展示后自动消失 */
+  const spawnHearts = useCallback((x: number, y: number) => {
+    const id = Date.now()
+    setHearts((previous) => [...previous.slice(-2), { id, x, y }])
+    window.setTimeout(() => {
+      setHearts((previous) => previous.filter((heart) => heart.id !== id))
+    }, 1000)
+  }, [])
+
   const handlePointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) {
       return
@@ -173,6 +227,9 @@ export function PetHome(): React.JSX.Element {
     }
     // 按下的瞬间就记住抓取偏移（此时窗口还没移动），松手时才能与光标严丝合缝
     window.xuying.petWindow.dragArm()
+    // 被拎起来：惊讶一下并开始悬挂摆荡
+    setIsHeld(true)
+    eventBus.emit('pet:held', { at: Date.now() })
   }, [])
 
   const handlePointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
@@ -211,6 +268,8 @@ export function PetHome(): React.JSX.Element {
       }
       dragRef.current = null
       setIsDragging(false)
+      setIsHeld(false)
+      eventBus.emit('pet:released', { at: Date.now() })
 
       if (!drag.moved) {
         const now = Date.now()
@@ -224,12 +283,13 @@ export function PetHome(): React.JSX.Element {
         // 单击（未超过拖动阈值）：清理按下时记录的抓取偏移，保持窗口原地不动
         window.xuying.petWindow.dragCancel()
         eventBus.emit('pet:clicked', { at: now })
+        spawnHearts(event.clientX, event.clientY)
         return
       }
 
       finishDrag()
     },
-    [finishDrag],
+    [finishDrag, spawnHearts],
   )
 
   // 指针被系统取消或丢失捕获时也安全收尾，避免主进程一直跟随光标
@@ -241,6 +301,8 @@ export function PetHome(): React.JSX.Element {
       }
       dragRef.current = null
       setIsDragging(false)
+      setIsHeld(false)
+      eventBus.emit('pet:released', { at: Date.now() })
       if (drag.moved) {
         finishDrag()
       } else {
@@ -300,49 +362,90 @@ export function PetHome(): React.JSX.Element {
           className="absolute inset-0"
           style={{ transform: `scale(${scale})`, transformOrigin: 'bottom right' }}
         >
-          {/* 跟随层：BongoCat 模式下随鼠标滑动方向平移 / 倾斜 */}
-          <div
-            className="bongo-follow pointer-events-auto relative h-full w-full cursor-grab touch-none select-none active:cursor-grabbing"
-            style={followStyle}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerEnd}
-            onPointerCancel={handlePointerAbort}
-            onLostPointerCapture={handlePointerAbort}
-          >
-            {/* 敲击层：键盘敲击 / 鼠标点击时由 Web Animations API 驱动轻点 */}
-            <div ref={tapRef} className="h-full w-full">
-              <div
-                key={animation.token}
-                className={`relative h-full w-full ${effectClass}`}
-                style={effectStyle}
-              >
-                <img
-                  data-pet-hit="contour"
-                  src={animation.imageUrl}
-                  alt={`小颖 · ${animation.action}`}
-                  className="pointer-events-auto h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(139,108,246,0.22)]"
-                  draggable={false}
-                />
+          {/* 拎起层：按住不松手时像被拎起来一样轻轻摆荡 */}
+          <div className={`h-full w-full ${isHeld ? 'pet-held' : ''}`}>
+            {/* 跟随层：BongoCat 模式下随鼠标滑动方向平移 / 倾斜 */}
+            <div
+              className="bongo-follow pointer-events-auto relative h-full w-full cursor-grab touch-none select-none active:cursor-grabbing"
+              style={followStyle}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerEnd}
+              onPointerCancel={handlePointerAbort}
+              onLostPointerCapture={handlePointerAbort}
+            >
+              {/* 敲击层：键盘敲击 / 鼠标点击时由 Web Animations API 驱动轻点 */}
+              <div ref={tapRef} className="h-full w-full">
+                <div
+                  key={animation.token}
+                  className={`relative h-full w-full ${effectClass}`}
+                  style={effectStyle}
+                >
+                  <img
+                    data-pet-hit="contour"
+                    src={animation.imageUrl}
+                    alt={`小颖 · ${animation.action}`}
+                    className="pointer-events-auto h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(139,108,246,0.22)]"
+                    draggable={false}
+                  />
+                </div>
               </div>
-            </div>
 
-            {/* BongoCat 键鼠桌面道具 */}
-            {bongo.visible && (
-              <BongoDesk
-                keyboard={bongo.keyboard}
-                mouse={bongo.mouse}
-                keys={bongo.keys}
-                fast={bongo.fast}
-                keyPulse={bongo.keyPulse}
-                clickPulse={bongo.clickPulse}
-                wheelActive={bongo.wheelActive}
-                mouseOffset={bongo.mouseOffset}
-              />
-            )}
+              {/* BongoCat 键鼠桌面道具 */}
+              {bongo.visible && (
+                <BongoDesk
+                  keyboard={bongo.keyboard}
+                  mouse={bongo.mouse}
+                  keys={bongo.keys}
+                  fast={bongo.fast}
+                  keyPulse={bongo.keyPulse}
+                  clickPulse={bongo.clickPulse}
+                  wheelActive={bongo.wheelActive}
+                  mouseOffset={bongo.mouseOffset}
+                />
+              )}
+            </div>
           </div>
+
+          {/* 喂食道具：在小颖手边亮出对应的食物 / 饮品（随缩放层一起缩放） */}
+          {feedItem && (
+            <img
+              key={feedItem.id}
+              src={feedItem.imageUrl}
+              alt=""
+              draggable={false}
+              className={`pointer-events-none absolute z-10 h-[26%] w-[26%] ${
+                feedItem.accepted ? 'feed-item-show' : 'feed-item-reject'
+              }`}
+              style={{ right: '2%', bottom: '34%' }}
+            />
+          )}
+
+          {/* 换装幕布：放下遮住舞台 → 幕后换装 → 拉开并撒星星 */}
+          {curtainPhase && (
+            <div
+              data-pet-hit="ui"
+              className={`pointer-events-none absolute inset-x-[-6%] top-[-4%] z-[15] h-[112%] pet-curtain-${curtainPhase}`}
+            >
+              <div className="pet-curtain-cloth h-full w-full" />
+              <div className="pet-curtain-frills absolute inset-x-0 top-0 flex" />
+              {curtainPhase === 'opening' && <span className="pet-curtain-sparkle">✨</span>}
+            </div>
+          )}
         </div>
       </div>
+
+      {/* 单击冒出的小爱心（窗口坐标，不随缩放） */}
+      {hearts.map((heart) => (
+        <span
+          key={heart.id}
+          aria-hidden="true"
+          className="pointer-events-none absolute z-30 text-[18px] pet-heart-float"
+          style={{ left: heart.x - 10, top: heart.y - 26 }}
+        >
+          {['💗', '💖', '💕'][heart.id % 3]}
+        </span>
+      ))}
 
       {/* 快捷交互菜单 */}
       {menuAnchor && (

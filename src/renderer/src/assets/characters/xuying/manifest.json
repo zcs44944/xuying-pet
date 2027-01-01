@@ -4,7 +4,7 @@
   "name": "小颖",
   "version": "2.0.0",
   "author": "zcs44944",
-  "description": "小颖桌宠默认角色：6 套服装 × 多姿态（动作按服装取专属立绘）+ 吉他 6 帧序列 + 5 个程序化特效动作",
+  "description": "小颖桌宠默认角色：18 套服装（6 套 × 多姿态专属动作 + 12 套总表立绘）+ 吉他 6 帧序列 + 5 个程序化特效动作",
   "preview": "preview.png",
   "defaultCostume": "daily",
   "actions": {
@@ -170,6 +170,54 @@
     "tennis": {
       "name": "校园百褶裙",
       "image": "costumes/tennis/001.png"
+    },
+    "sailor": {
+      "name": "水手服",
+      "image": "costumes/sailor/001.png"
+    },
+    "whale": {
+      "name": "鲸鱼抱抱",
+      "image": "costumes/whale/001.png"
+    },
+    "camisole": {
+      "name": "蓝色吊带裙",
+      "image": "costumes/camisole/001.png"
+    },
+    "party": {
+      "name": "黑色小礼裙",
+      "image": "costumes/party/001.png"
+    },
+    "bunny": {
+      "name": "兔兔睡衣",
+      "image": "costumes/bunny/001.png"
+    },
+    "pajama": {
+      "name": "猫咪睡衣",
+      "image": "costumes/pajama/001.png"
+    },
+    "hoodie": {
+      "name": "卫衣耳机",
+      "image": "costumes/hoodie/001.png"
+    },
+    "winter": {
+      "name": "冬日暖装",
+      "image": "costumes/winter/001.png"
+    },
+    "yukata": {
+      "name": "浴衣",
+      "image": "costumes/yukata/001.png"
+    },
+    "sunflower": {
+      "name": "向日葵裙",
+      "image": "costumes/sunflower/001.png"
+    },
+    "catgirl": {
+      "name": "猫耳娘",
+      "image": "costumes/catgirl/001.png"
+    },
+    "cheer": {
+      "name": "应援少女",
+      "image": "costumes/cheer/001.png"
     }
   }
 }

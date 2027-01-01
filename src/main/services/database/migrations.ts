@@ -141,4 +141,25 @@ export const MIGRATIONS: readonly Migration[] = [
       `UPDATE pet_costumes SET sort_order = 4 WHERE id = 'sporty'`,
     ],
   },
+  {
+    version: 5,
+    statements: [
+      // 新增 12 套服装（来自服装总表，与 manifest.json / slice-costumes.py 一致）
+      `INSERT OR IGNORE INTO pet_costumes
+        (id, name, category, season, unlocked, favorite, wear_count, sort_order)
+       VALUES
+        ('sailor',    '水手服',     'daily',    'spring', 1, 0, 0, 6),
+        ('whale',     '鲸鱼抱抱',   'daily',    NULL,     1, 0, 0, 7),
+        ('camisole',  '蓝色吊带裙', 'season',   'summer', 1, 0, 0, 8),
+        ('party',     '黑色小礼裙', 'special',  NULL,     1, 0, 0, 9),
+        ('bunny',     '兔兔睡衣',   'special',  NULL,     1, 0, 0, 10),
+        ('pajama',    '猫咪睡衣',   'special',  NULL,     1, 0, 0, 11),
+        ('hoodie',    '卫衣耳机',   'season',   'winter', 1, 0, 0, 12),
+        ('winter',    '冬日暖装',   'season',   'winter', 1, 0, 0, 13),
+        ('yukata',    '浴衣',       'festival', 'summer', 1, 0, 0, 14),
+        ('sunflower', '向日葵裙',   'season',   'autumn', 1, 0, 0, 15),
+        ('catgirl',   '猫耳娘',     'special',  NULL,     1, 0, 0, 16),
+        ('cheer',     '应援少女',   'special',  NULL,     1, 0, 0, 17)`,
+    ],
+  },
 ]

@@ -121,6 +121,19 @@ COSTUME_META: dict[str, dict] = {
     "yellow": {"name": "夏日黄裙", "category": "season", "season": "summer", "sort": 3},
     "sporty": {"name": "运动", "category": "season", "season": "summer", "sort": 4},
     "tennis": {"name": "校园百褶裙", "category": "daily", "season": "spring", "sort": 5},
+    # 以下 12 套来自服装总表（scripts/slice-costumes.py 切分），展示图即总表立绘
+    "sailor": {"name": "水手服", "category": "daily", "season": "spring", "sort": 6},
+    "whale": {"name": "鲸鱼抱抱", "category": "daily", "season": None, "sort": 7},
+    "camisole": {"name": "蓝色吊带裙", "category": "season", "season": "summer", "sort": 8},
+    "party": {"name": "黑色小礼裙", "category": "special", "season": None, "sort": 9},
+    "bunny": {"name": "兔兔睡衣", "category": "special", "season": None, "sort": 10},
+    "pajama": {"name": "猫咪睡衣", "category": "special", "season": None, "sort": 11},
+    "hoodie": {"name": "卫衣耳机", "category": "season", "season": "winter", "sort": 12},
+    "winter": {"name": "冬日暖装", "category": "season", "season": "winter", "sort": 13},
+    "yukata": {"name": "浴衣", "category": "festival", "season": "summer", "sort": 14},
+    "sunflower": {"name": "向日葵裙", "category": "season", "season": "autumn", "sort": 15},
+    "catgirl": {"name": "猫耳娘", "category": "special", "season": None, "sort": 16},
+    "cheer": {"name": "应援少女", "category": "special", "season": None, "sort": 17},
 }
 
 
@@ -313,7 +326,7 @@ def write_pose_files(source_dir: Path) -> None:
     for index, frame in enumerate(slice_guitar(source_dir), start=1):
         frame.save(music_dir / f"{index:03d}.png", optimize=True)
 
-    # 服装展示图 = idle 姿态
+    # 服装展示图 = idle 姿态；总表切分的服装（无姿态图）保留 slice-costumes.py 的立绘
     for costume in COSTUME_POSES:
         idle_file = ASSET_DIR / "actions" / "idle" / f"{costume}.png"
         if not idle_file.exists():
@@ -332,7 +345,7 @@ def write_manifest() -> None:
         "name": "小颖",
         "version": "2.0.0",
         "author": "zcs44944",
-        "description": "小颖桌宠默认角色：6 套服装 × 多姿态（动作按服装取专属立绘）+ 吉他 6 帧序列 + 5 个程序化特效动作",
+        "description": "小颖桌宠默认角色：18 套服装（6 套 × 多姿态专属动作 + 12 套总表立绘）+ 吉他 6 帧序列 + 5 个程序化特效动作",
         "preview": "preview.png",
         "defaultCostume": "daily",
         "actions": ACTION_DEFS,
@@ -346,12 +359,20 @@ def write_manifest() -> None:
         handle.write("\n")
 
 
+def costume_display_image(costume: str) -> Image.Image:
+    """读取服装展示图：优先 idle 姿态，总表切分的服装回退到 costumes/<id>/001.png。"""
+    idle_file = ASSET_DIR / "actions" / "idle" / f"{costume}.png"
+    if idle_file.exists():
+        return Image.open(idle_file)
+    return Image.open(ASSET_DIR / "costumes" / costume / "001.png")
+
+
 def write_preview() -> None:
     costumes = list(COSTUME_META)
     cell = 232
     canvas = Image.new("RGB", (cell * len(costumes), cell + 26), (245, 241, 255))
     for index, costume in enumerate(costumes):
-        image = Image.open(ASSET_DIR / "actions" / "idle" / f"{costume}.png")
+        image = costume_display_image(costume)
         image.thumbnail((cell - 8, cell - 8), Image.LANCZOS)
         canvas.paste(image, (index * cell + (cell - image.width) // 2, (cell - image.height) // 2), image)
     canvas.save(ASSET_DIR / "preview.png")
