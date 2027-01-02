@@ -598,6 +598,48 @@
   animation: feed-item-pop 2.7s ease-out both;
 }
 
+/* 被接受且正在吃 / 喝：飘入到手边后，随着吃 / 喝的动作一小口一小口变小直至吃完 */
+@keyframes feed-item-nibble {
+  0% {
+    opacity: 0;
+    transform: translate(30px, 8px) scale(0.55) rotate(8deg);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1.05) rotate(-2deg);
+  }
+  22% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+  34% {
+    transform: translate(0, 2px) scale(0.8) rotate(-3deg);
+  }
+  42% {
+    transform: translate(0, 0) scale(0.92) rotate(0deg);
+  }
+  54% {
+    transform: translate(0, 2px) scale(0.62) rotate(3deg);
+  }
+  62% {
+    transform: translate(0, 0) scale(0.7) rotate(0deg);
+  }
+  76% {
+    transform: translate(0, 2px) scale(0.42) rotate(-4deg);
+  }
+  86% {
+    transform: translate(0, 0) scale(0.34) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, -4px) scale(0.18);
+  }
+}
+
+.feed-item-nibble {
+  animation: feed-item-nibble 2.8s ease-in-out both;
+}
+
 /* 被拒绝：道具左右摆两下再弹开消失 */
 @keyframes feed-item-reject {
   0% {
@@ -659,6 +701,7 @@
   }
 
   .feed-item-show,
+  .feed-item-nibble,
   .feed-item-reject {
     opacity: 1;
   }

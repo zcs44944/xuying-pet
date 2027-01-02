@@ -4,7 +4,7 @@
   "name": "小颖",
   "version": "2.1.0",
   "author": "zcs44944",
-  "description": "小颖桌宠默认角色：18 套服装（6 套 × 多姿态专属动作 + 12 套总表立绘）+ 标准互动动作帧（被提拉 / 走路 / 吃 / 喝 / 表情，日常服 4 帧序列）+ 吉他 6 帧序列 + 5 个程序化特效动作",
+  "description": "小颖桌宠默认角色：18 套服装 + 标准互动动作帧（被提拉 / 走路 / 吃 / 喝 / 表情）+ 静止微动作（眨眼 / 说话 / 咯咯笑）+ 吉他 6 帧序列 + 5 个程序化特效动作",
   "preview": "preview.png",
   "defaultCostume": "daily",
   "actions": {
@@ -192,6 +192,32 @@
       "priority": 4,
       "effect": "shake",
       "durationMs": 900
+    },
+    "blink": {
+      "perCostume": true,
+      "loop": true,
+      "priority": 1,
+      "effect": "none",
+      "durationMs": 280
+    },
+    "talk": {
+      "perCostume": true,
+      "perCostumeFrames": [
+        "daily"
+      ],
+      "perCostumeFrameCount": 2,
+      "loop": true,
+      "priority": 1,
+      "effect": "none",
+      "durationMs": 1700,
+      "fps": 3
+    },
+    "giggle": {
+      "perCostume": true,
+      "loop": true,
+      "priority": 2,
+      "effect": "none",
+      "durationMs": 1200
     }
   },
   "costumes": {

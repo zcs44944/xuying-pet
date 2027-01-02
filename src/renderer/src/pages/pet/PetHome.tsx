@@ -418,17 +418,21 @@ export function PetHome(): React.JSX.Element {
             </div>
           </div>
 
-          {/* 喂食道具：在小颖手边亮出对应的食物 / 饮品（随缩放层一起缩放） */}
+          {/* 喂食道具：亮在小颖手边（胸口高度）；被接受且正在吃 / 喝时随动作被一小口一小口吃掉 */}
           {feedItem && (
             <img
               key={feedItem.id}
               src={feedItem.imageUrl}
               alt=""
               draggable={false}
-              className={`pointer-events-none absolute z-10 h-[26%] w-[26%] ${
-                feedItem.accepted ? 'feed-item-show' : 'feed-item-reject'
+              className={`pointer-events-none absolute z-10 h-[24%] w-[24%] ${
+                feedItem.accepted
+                  ? animation.action === 'eat' || animation.action === 'drink'
+                    ? 'feed-item-nibble'
+                    : 'feed-item-show'
+                  : 'feed-item-reject'
               }`}
-              style={{ right: '2%', bottom: '34%' }}
+              style={{ right: '6%', bottom: '42%' }}
             />
           )}
 

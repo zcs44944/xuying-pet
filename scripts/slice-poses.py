@@ -155,6 +155,19 @@ ACTION_DEFS: dict[str, dict] = {
     },
     "coquetry": {"perCostume": True, "loop": True, "priority": 3, "effect": "sway", "durationMs": 2400},
     "pouty": {"perCostume": True, "loop": True, "priority": 4, "effect": "shake", "durationMs": 900},
+    # 静止微动作（与立绘同姿势，只有表情变化）：眨眼 / 说话 2 帧 / 咯咯笑
+    "blink": {"perCostume": True, "loop": True, "priority": 1, "effect": "none", "durationMs": 280},
+    "talk": {
+        "perCostume": True,
+        "perCostumeFrames": ["daily"],
+        "perCostumeFrameCount": 2,
+        "loop": True,
+        "priority": 1,
+        "effect": "none",
+        "durationMs": 1700,
+        "fps": 3,
+    },
+    "giggle": {"perCostume": True, "loop": True, "priority": 2, "effect": "none", "durationMs": 1200},
 }
 
 COSTUME_META: dict[str, dict] = {
@@ -325,11 +338,8 @@ def write_pose_files(source_dir: Path) -> None:
     if not sources:
         raise SystemExit(f"素材目录中没有找到姿态图: {source_dir}")
 
-    # 先清空旧的动作目录，避免残留过期的 001.png 一类文件
-    for action_dir in sorted((ASSET_DIR / "actions").glob("*")):
-        if action_dir.is_dir():
-            for file in action_dir.glob("*.png"):
-                file.unlink()
+    # 记录本次写入的全部文件，收尾时只清理「多余」的过期 png（避免大批量删除）
+    written: set[Path] = set()
 
     cache: dict[int, Image.Image] = {}
 
@@ -348,10 +358,12 @@ def write_pose_files(source_dir: Path) -> None:
             target = ASSET_DIR / "actions" / action / f"{costume}.png"
             target.parent.mkdir(parents=True, exist_ok=True)
             canvas.save(target, optimize=True)
+            written.add(target)
             if action == "eat":
                 drink_target = ASSET_DIR / "actions" / "drink" / f"{costume}.png"
                 drink_target.parent.mkdir(parents=True, exist_ok=True)
                 canvas.save(drink_target, optimize=True)
+                written.add(drink_target)
         print(f"服装 {costume}: {len(poses)} 个姿态")
 
     # 运动装 idle 用上一版的运动立绘（唯一缺少正面站姿的一套）
@@ -362,12 +374,15 @@ def write_pose_files(source_dir: Path) -> None:
         target = ASSET_DIR / "actions" / "idle" / "sporty.png"
         target.parent.mkdir(parents=True, exist_ok=True)
         canvas.save(target, optimize=True)
+        written.add(target)
 
     # 吉他 6 帧序列
     music_dir = ASSET_DIR / "actions" / "music"
     music_dir.mkdir(parents=True, exist_ok=True)
     for index, frame in enumerate(slice_guitar(source_dir), start=1):
-        frame.save(music_dir / f"{index:03d}.png", optimize=True)
+        frame_path = music_dir / f"{index:03d}.png"
+        frame.save(frame_path, optimize=True)
+        written.add(frame_path)
 
     # 服装展示图 = idle 姿态；总表切分的服装（无姿态图）保留 slice-costumes.py 的立绘
     for costume in COSTUME_POSES:
@@ -376,9 +391,25 @@ def write_pose_files(source_dir: Path) -> None:
             raise SystemExit(f"服装 {costume} 缺少 idle 立绘: {idle_file}")
         costume_dir = ASSET_DIR / "costumes" / costume
         costume_dir.mkdir(parents=True, exist_ok=True)
-        for old in costume_dir.glob("*.png"):
-            old.unlink()
-        Image.open(idle_file).save(costume_dir / "001.png", optimize=True)
+        costume_file = costume_dir / "001.png"
+        Image.open(idle_file).save(costume_file, optimize=True)
+        written.add(costume_file)
+
+    # 只清理经典服装展示目录里的多余 png（如姿态重编号后的残留 002.png）。
+    # 总表切分的服装（slice-costumes.py）与按服装序列帧目录（slice-standard-frames.py）
+    # 的文件不归本管线管理，一律不动。
+    stale: list[Path] = []
+    for costume in COSTUME_POSES:
+        costume_dir = ASSET_DIR / "costumes" / costume
+        if not costume_dir.is_dir():
+            continue
+        for file in costume_dir.glob("*.png"):
+            if file != costume_dir / "001.png":
+                stale.append(file)
+    if stale:
+        print(f"清理 {len(stale)} 个过期文件: {[str(f.relative_to(ASSET_DIR)) for f in stale[:8]]}")
+        for file in stale:
+            file.unlink()
 
 
 def write_manifest() -> None:
@@ -388,7 +419,7 @@ def write_manifest() -> None:
         "name": "小颖",
         "version": "2.1.0",
         "author": "zcs44944",
-        "description": "小颖桌宠默认角色：18 套服装（6 套 × 多姿态专属动作 + 12 套总表立绘）+ 标准互动动作帧（被提拉 / 走路 / 吃 / 喝 / 表情，日常服 4 帧序列）+ 吉他 6 帧序列 + 5 个程序化特效动作",
+        "description": "小颖桌宠默认角色：18 套服装 + 标准互动动作帧（被提拉 / 走路 / 吃 / 喝 / 表情）+ 静止微动作（眨眼 / 说话 / 咯咯笑）+ 吉他 6 帧序列 + 5 个程序化特效动作",
         "preview": "preview.png",
         "defaultCostume": "daily",
         "actions": ACTION_DEFS,

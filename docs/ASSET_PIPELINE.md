@@ -206,8 +206,10 @@ my-character.petpack
   按**相同姿势描述**重新生成贴纸表，输出到 `actions/<动作>/<服装>/NNN.png` 即可，
   引擎按 `perCostumeFrames` / `perCostumeFrameCount`（manifest）自动识别播放。
 - `scripts/slice-standard-frames.py`：从 `D:/Desktop/UI素材/徐颖桌宠/标准动作帧/` 的
-  5 张贴纸总表（被提拉 / 走路 / 吃东西 / 喝东西 / 表情动作）切出序列帧与表情单帧；
-  序列帧在动作内**共享缩放并底部居中锚定**（避免帧间跳动），单帧表情覆盖平铺文件
-  `actions/<动作>/daily.png`。运行顺序：先 `slice-poses.py`（重建平铺姿态 + manifest），
-  再 `slice-standard-frames.py`（其会覆盖 daily 的 surprised / happy 平铺图为生成版）。
+  6 张贴纸总表（被提拉 / 走路 / 吃东西 / 喝东西 / 表情动作 / 微动作）切出序列帧与表情单帧。
+  **尺寸归一化**：以 `actions/idle/daily.png` 的内容包围盒为基准——所有帧统一缩放到与立绘
+  相同的内容高度、底边同基线；held 按内容宽度对齐（拎头发的手只增加高度不增加宽度），
+  超出画布顶部的手用负坐标粘贴自然裁掉；序列帧在动作内共享同一缩放系数（帧间不跳动）。
+  运行顺序：先 `slice-poses.py`（重建平铺姿态 + manifest，只清理经典服装展示目录的多余文件），
+  再 `slice-standard-frames.py`（覆盖 daily 的表情平铺图、写入微动作与序列帧目录）。
 - 引擎解析优先级：服装帧目录 → 全局 `frames`（吉他）→ 服装专属姿态 → 服装立绘。

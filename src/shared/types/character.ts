@@ -23,6 +23,9 @@ export const ACTION_NAMES = [
   'walk',
   'coquetry',
   'pouty',
+  'blink',
+  'talk',
+  'giggle',
 ] as const
 
 export type ActionName = (typeof ACTION_NAMES)[number]
