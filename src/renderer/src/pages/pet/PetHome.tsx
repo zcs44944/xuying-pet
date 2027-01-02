@@ -7,7 +7,6 @@ import { eventBus } from '@/core/event-bus'
 import { useBongoCat } from '@/hooks/use-bongo-cat'
 import { useFeedItem } from '@/hooks/use-feed-item'
 import { useMoodReaction } from '@/hooks/use-mood-reaction'
-import { animationEngine } from '@/core/animation-engine/instance'
 import { usePetAnimation } from '@/hooks/use-pet-animation'
 import { usePetChat } from '@/hooks/use-pet-chat'
 import { usePetIdleBehavior } from '@/hooks/use-pet-idle-behavior'
@@ -371,9 +370,10 @@ export function PetHome(): React.JSX.Element {
           className="absolute inset-0"
           style={{ transform: `scale(${scale})`, transformOrigin: 'bottom right' }}
         >
-          {/* 拎起层：按住不松手时像被拎起来一样轻轻摆荡（有真帧序列的服装由帧自身摆荡） */}
+          {/* 拎起层：按住不松手时像被拎起来一样轻轻摆荡。
+              真帧序列实际在播（多帧）时由帧自身摆荡、不叠加 CSS；帧解析失败回退单帧立绘时用 CSS 摆荡兜底 */}
           <div
-            className={`h-full w-full ${isHeld && !animationEngine.hasPerCostumeSequence('held') ? 'pet-held' : ''}`}
+            className={`h-full w-full ${isHeld && !(animation.action === 'held' && animation.frameUrls.length > 1) ? 'pet-held' : ''}`}
           >
             {/* 跟随层：BongoCat 模式下随鼠标滑动方向平移 / 倾斜 */}
             <div

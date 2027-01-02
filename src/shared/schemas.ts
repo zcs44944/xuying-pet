@@ -28,6 +28,10 @@ export const characterManifestSchema = z.object({
       z.object({
         frames: z.array(z.string()).optional(),
         perCostume: z.boolean().optional(),
+        /** 已生成按服装序列帧目录的服装列表（标准动作帧架构） */
+        perCostumeFrames: z.array(z.string()).optional(),
+        /** 按服装序列帧的帧数（与 perCostumeFrames 配套） */
+        perCostumeFrameCount: z.number().int().positive().max(64).optional(),
         fps: z.number().positive().max(60).optional(),
         loop: z.boolean().optional(),
         priority: z.number().int().min(0).max(9).optional(),
