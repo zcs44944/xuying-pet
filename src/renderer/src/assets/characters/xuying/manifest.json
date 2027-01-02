@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "xuying",
   "name": "小颖",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "zcs44944",
-  "description": "小颖桌宠默认角色：18 套服装（6 套 × 多姿态专属动作 + 12 套总表立绘）+ 吉他 6 帧序列 + 5 个程序化特效动作",
+  "description": "小颖桌宠默认角色：18 套服装（6 套 × 多姿态专属动作 + 12 套总表立绘）+ 标准互动动作帧（被提拉 / 走路 / 吃 / 喝 / 表情，日常服 4 帧序列）+ 吉他 6 帧序列 + 5 个程序化特效动作",
   "preview": "preview.png",
   "defaultCostume": "daily",
   "actions": {
@@ -95,17 +95,27 @@
     },
     "eat": {
       "perCostume": true,
+      "perCostumeFrames": [
+        "daily"
+      ],
+      "perCostumeFrameCount": 4,
       "loop": true,
       "priority": 6,
       "effect": "nod",
-      "durationMs": 1200
+      "durationMs": 2800,
+      "fps": 5
     },
     "drink": {
       "perCostume": true,
+      "perCostumeFrames": [
+        "daily"
+      ],
+      "perCostumeFrameCount": 4,
       "loop": true,
       "priority": 6,
       "effect": "nod",
-      "durationMs": 1200
+      "durationMs": 2800,
+      "fps": 5
     },
     "surprised": {
       "perCostume": true,
@@ -144,6 +154,44 @@
       "priority": 7,
       "effect": "stretch",
       "durationMs": 2400
+    },
+    "held": {
+      "perCostume": true,
+      "perCostumeFrames": [
+        "daily"
+      ],
+      "perCostumeFrameCount": 4,
+      "loop": true,
+      "priority": 5,
+      "effect": "none",
+      "durationMs": 4000,
+      "fps": 5
+    },
+    "walk": {
+      "perCostume": true,
+      "perCostumeFrames": [
+        "daily"
+      ],
+      "perCostumeFrameCount": 4,
+      "loop": true,
+      "priority": 2,
+      "effect": "none",
+      "durationMs": 2400,
+      "fps": 6
+    },
+    "coquetry": {
+      "perCostume": true,
+      "loop": true,
+      "priority": 3,
+      "effect": "sway",
+      "durationMs": 2400
+    },
+    "pouty": {
+      "perCostume": true,
+      "loop": true,
+      "priority": 4,
+      "effect": "shake",
+      "durationMs": 900
     }
   },
   "costumes": {

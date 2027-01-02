@@ -38,7 +38,8 @@ const DEFAULT_FPS = 8
  * - 基态为 `idle`，其余动作按优先级争夺播放权；
  * - `once`（非循环）动作播放结束后自动回到 `idle`；
  * - 循环动作保持到被更高或同优先级动作打断 / 显式回到基态；
- * - 立绘解析优先级：动作自身的 `frames`（真正的序列帧，如吉他）→
+ * - 立绘解析优先级：当前服装的序列帧目录 `actions/<action>/<costume>/NNN.png`
+ *   （标准动作帧架构）→ 动作自身的 `frames`（全局序列帧，如吉他）→
  *   当前服装的动作专属姿态 `actions/<action>/<costume>.png`（`perCostume` 动作）→
  *   当前服装的 `idle` 立绘（无专属姿态时回退，叠加程序化动效）。
  * - 多帧动作按 `fps` 轮播（如吉他 6 帧）；同动作内切帧不改变 `token`，避免重放 CSS 动效。
@@ -144,6 +145,17 @@ export class AnimationEngine {
     return true
   }
 
+  /**
+   * 当前服装是否拥有该动作的「按服装序列帧」。
+   * 界面据此决定是否叠加程序化动效（有真帧序列时不再叠加 CSS 摆荡，避免双重运动）。
+   */
+  hasPerCostumeSequence(action: string): boolean {
+    const definition = this.manifest.actions[action]
+    return Boolean(
+      definition?.perCostumeFrames?.includes(this.costumeId) && definition?.perCostumeFrameCount,
+    )
+  }
+
   /** 立即回到基态动作 */
   resetToBase(): void {
     if (this.current.action === BASE_ACTION) {
@@ -173,6 +185,22 @@ export class AnimationEngine {
 
   /** 计算动作需要展示的帧路径列表（见类注释里的解析优先级） */
   private resolveFramePaths(action: string, definition: ActionDefinition): string[] {
+    // 按服装的序列帧目录（标准动作帧架构：同一套动作姿势，逐服装重绘衣物）
+    if (
+      definition.perCostumeFrames?.includes(this.costumeId) &&
+      definition.perCostumeFrameCount &&
+      definition.perCostumeFrameCount > 0
+    ) {
+      const paths = Array.from(
+        { length: definition.perCostumeFrameCount },
+        (_, index) =>
+          `actions/${action}/${this.costumeId}/${String(index + 1).padStart(3, '0')}.png`,
+      )
+      const first = paths[0]
+      if (first && this.tryResolve(first)) {
+        return paths
+      }
+    }
     if (definition.frames?.length) {
       return [...definition.frames]
     }

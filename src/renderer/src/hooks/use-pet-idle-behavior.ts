@@ -4,7 +4,16 @@ import { eventBus } from '@/core/event-bus'
 import { say } from '@/modules/chat'
 
 /** 待机时随机展示的轻动作（不打断用户操作，只在 idle 时偶尔露个脸） */
-const IDLE_ACTIONS: readonly ActionName[] = ['sit', 'peek', 'stretch', 'wave', 'happy', 'surprised']
+const IDLE_ACTIONS: readonly ActionName[] = [
+  'sit',
+  'peek',
+  'stretch',
+  'wave',
+  'happy',
+  'surprised',
+  'walk',
+  'coquetry',
+]
 
 /** 夜间只做安静的小动作 */
 const NIGHT_IDLE_ACTIONS: readonly ActionName[] = ['peek', 'stretch']

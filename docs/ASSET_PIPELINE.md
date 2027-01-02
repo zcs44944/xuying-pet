@@ -198,3 +198,16 @@ my-character.petpack
 - `scripts/slice-food.py`：从 `.tmp/food-sheet.png`（4 列 × 2 行）与 `.tmp/drink-sheet.png`
   （3 列 × 2 行）两张生成贴纸总表切出 8 种食物 + 6 种饮品到 `items/<food|drink>/<id>.png`
   （160 画布、居中），顺序数组按列优先排列；喂食时由 `use-feed-item` 在小颖手边展示。
+
+## 标准动作帧（换装只换衣服）
+
+- **架构**：以日常白 T 牛仔裤为标准体型，动作设计一次（被提拉 4 帧 / 走路 4 帧 / 吃 4 帧 /
+  喝 4 帧 / 表情单帧），所有换装共用同一套动作姿势；其他服装接入时用其立绘做参考图、
+  按**相同姿势描述**重新生成贴纸表，输出到 `actions/<动作>/<服装>/NNN.png` 即可，
+  引擎按 `perCostumeFrames` / `perCostumeFrameCount`（manifest）自动识别播放。
+- `scripts/slice-standard-frames.py`：从 `D:/Desktop/UI素材/徐颖桌宠/标准动作帧/` 的
+  5 张贴纸总表（被提拉 / 走路 / 吃东西 / 喝东西 / 表情动作）切出序列帧与表情单帧；
+  序列帧在动作内**共享缩放并底部居中锚定**（避免帧间跳动），单帧表情覆盖平铺文件
+  `actions/<动作>/daily.png`。运行顺序：先 `slice-poses.py`（重建平铺姿态 + manifest），
+  再 `slice-standard-frames.py`（其会覆盖 daily 的 surprised / happy 平铺图为生成版）。
+- 引擎解析优先级：服装帧目录 → 全局 `frames`（吉他）→ 服装专属姿态 → 服装立绘。

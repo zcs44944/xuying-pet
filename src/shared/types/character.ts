@@ -19,6 +19,10 @@ export const ACTION_NAMES = [
   'mouse_move',
   'mouse_click',
   'stretch',
+  'held',
+  'walk',
+  'coquetry',
+  'pouty',
 ] as const
 
 export type ActionName = (typeof ACTION_NAMES)[number]
@@ -49,6 +53,14 @@ export interface ActionDefinition {
    * 该服装没有对应姿态时回退到当前服装立绘并叠加程序化动效
    */
   perCostume?: boolean
+  /**
+   * 已生成「按服装序列帧」的服装列表：这些服装使用
+   * `actions/<action>/<costume>/001..N.png` 的多帧序列播放（换装只换衣服的
+   * 标准动作帧架构：所有服装共用同一套动作设计，逐服装重绘同姿势帧）
+   */
+  perCostumeFrames?: string[]
+  /** 按服装序列帧的帧数（与 perCostumeFrames 配套） */
+  perCostumeFrameCount?: number
   /** 帧率，默认 8 */
   fps?: number
   /** 是否循环；缺省时基态动作（idle）为 true，其他为 false */

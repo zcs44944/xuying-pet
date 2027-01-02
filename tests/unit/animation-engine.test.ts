@@ -52,6 +52,16 @@ const manifest: CharacterManifest = {
       effect: 'sway',
       durationMs: 1000,
     },
+    held: {
+      perCostume: true,
+      perCostumeFrames: ['daily'],
+      perCostumeFrameCount: 4,
+      loop: true,
+      priority: 5,
+      effect: 'none',
+      durationMs: 4000,
+      fps: 5,
+    },
     keyboard: {
       loop: true,
       priority: 8,
@@ -227,5 +237,47 @@ describe('AnimationEngine', () => {
 
     engine.resetToBase()
     expect(engine.getSnapshot().imageUrl).toBe('asset://costumes/maid/001.png')
+  })
+  it('按服装序列帧：拥有帧目录的服装用多帧序列播放', () => {
+    engine.request({ action: 'held', loop: true, restart: true })
+    const snapshot = engine.getSnapshot()
+    expect(snapshot.action).toBe('held')
+    expect(snapshot.frameUrls).toHaveLength(4)
+    expect(snapshot.frameUrls[0]).toBe('asset://actions/held/daily/001.png')
+    expect(snapshot.imageUrl).toBe('asset://actions/held/daily/001.png')
+    expect(engine.hasPerCostumeSequence('held')).toBe(true)
+  })
+
+  it('按服装序列帧：没有帧目录的服装回退到服装立绘', () => {
+    const strictEngine = new AnimationEngine(manifest, (path) => {
+      if (path === 'actions/held/maid.png') {
+        // 女仆没有 held 专属姿态图
+        throw new Error(`缺少资源 ${path}`)
+      }
+      return `asset://${path}`
+    })
+    strictEngine.setCostume('maid')
+    strictEngine.request({ action: 'held', loop: true, restart: true })
+    const snapshot = strictEngine.getSnapshot()
+    expect(snapshot.frameUrls).toEqual(['asset://costumes/maid/001.png'])
+    expect(strictEngine.hasPerCostumeSequence('held')).toBe(false)
+    strictEngine.dispose()
+  })
+
+  it('换装后按服装序列帧重新解析，帧目录随服装切换', () => {
+    const strictEngine = new AnimationEngine(manifest, (path) => {
+      if (path === 'actions/held/maid.png') {
+        // 女仆没有 held 专属姿态图
+        throw new Error(`缺少资源 ${path}`)
+      }
+      return `asset://${path}`
+    })
+    strictEngine.request({ action: 'held', loop: true, restart: true })
+    expect(strictEngine.getSnapshot().frameUrls[0]).toBe('asset://actions/held/daily/001.png')
+    strictEngine.setCostume('maid')
+    expect(strictEngine.getSnapshot().frameUrls).toEqual(['asset://costumes/maid/001.png'])
+    strictEngine.setCostume('daily')
+    expect(strictEngine.getSnapshot().frameUrls[0]).toBe('asset://actions/held/daily/001.png')
+    strictEngine.dispose()
   })
 })

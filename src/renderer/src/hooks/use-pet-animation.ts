@@ -6,7 +6,7 @@ import { animationEngine } from '@/core/animation-engine/instance'
 import { eventBus } from '@/core/event-bus'
 
 /** 点击桌宠时随机触发的一次性反应 */
-const CLICK_REACTIONS: readonly ActionName[] = ['wave', 'happy', 'surprised']
+const CLICK_REACTIONS: readonly ActionName[] = ['wave', 'happy', 'surprised', 'coquetry']
 
 /** 动作 -> 托盘图标状态（未列出的动作统一显示正常图标） */
 const TRAY_STATE_BY_ACTION: Partial<Record<ActionName, TrayState>> = {

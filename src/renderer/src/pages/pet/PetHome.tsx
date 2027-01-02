@@ -7,6 +7,7 @@ import { eventBus } from '@/core/event-bus'
 import { useBongoCat } from '@/hooks/use-bongo-cat'
 import { useFeedItem } from '@/hooks/use-feed-item'
 import { useMoodReaction } from '@/hooks/use-mood-reaction'
+import { animationEngine } from '@/core/animation-engine/instance'
 import { usePetAnimation } from '@/hooks/use-pet-animation'
 import { usePetChat } from '@/hooks/use-pet-chat'
 import { usePetIdleBehavior } from '@/hooks/use-pet-idle-behavior'
@@ -227,8 +228,14 @@ export function PetHome(): React.JSX.Element {
     }
     // 按下的瞬间就记住抓取偏移（此时窗口还没移动），松手时才能与光标严丝合缝
     window.xuying.petWindow.dragArm()
-    // 被拎起来：惊讶一下并开始悬挂摆荡
+    // 被拎起来：播放「被提拉」序列帧（有帧的服装）或惊叹反应，同时开始悬挂摆荡
     setIsHeld(true)
+    eventBus.emit('animation:request', {
+      action: 'held',
+      loop: true,
+      priority: 5,
+      restart: true,
+    })
     eventBus.emit('pet:held', { at: Date.now() })
   }, [])
 
@@ -270,6 +277,7 @@ export function PetHome(): React.JSX.Element {
       setIsDragging(false)
       setIsHeld(false)
       eventBus.emit('pet:released', { at: Date.now() })
+      eventBus.emit('animation:request', { action: 'idle', restart: true })
 
       if (!drag.moved) {
         const now = Date.now()
@@ -303,6 +311,7 @@ export function PetHome(): React.JSX.Element {
       setIsDragging(false)
       setIsHeld(false)
       eventBus.emit('pet:released', { at: Date.now() })
+      eventBus.emit('animation:request', { action: 'idle', restart: true })
       if (drag.moved) {
         finishDrag()
       } else {
@@ -362,8 +371,10 @@ export function PetHome(): React.JSX.Element {
           className="absolute inset-0"
           style={{ transform: `scale(${scale})`, transformOrigin: 'bottom right' }}
         >
-          {/* 拎起层：按住不松手时像被拎起来一样轻轻摆荡 */}
-          <div className={`h-full w-full ${isHeld ? 'pet-held' : ''}`}>
+          {/* 拎起层：按住不松手时像被拎起来一样轻轻摆荡（有真帧序列的服装由帧自身摆荡） */}
+          <div
+            className={`h-full w-full ${isHeld && !animationEngine.hasPerCostumeSequence('held') ? 'pet-held' : ''}`}
+          >
             {/* 跟随层：BongoCat 模式下随鼠标滑动方向平移 / 倾斜 */}
             <div
               className="bongo-follow pointer-events-auto relative h-full w-full cursor-grab touch-none select-none active:cursor-grabbing"
